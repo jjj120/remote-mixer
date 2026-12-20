@@ -3,6 +3,7 @@ import { logger } from '@remote-mixer/utils'
 import { JSX, useEffect, useState } from 'react'
 
 import { LoadingScreen } from '../ui/main/loading-screen'
+import { getOperatorName } from '../hooks/operator-name'
 
 import { handleApiMessage } from './state'
 
@@ -16,8 +17,11 @@ export function sendApiMessage(message: ApiInMessage) {
   socket.send(JSON.stringify(message))
 
   // we keep the UI more responsive by applying the new state straight away
-  // instead of waiting for the response
-  if (message.type !== 'sync-device') handleApiMessage(message)
+  // instead of waiting for the response; presence bookkeeping messages have
+  // no local mixer state to update
+  if (message.type !== 'sync-device' && message.type !== 'set-name') {
+    handleApiMessage(message)
+  }
 }
 
 export function ApiWrapper({ children }: { children: JSX.Element }) {
@@ -47,6 +51,9 @@ export function ApiWrapper({ children }: { children: JSX.Element }) {
 
       socket.onopen = () => {
         logger.info('WebSocket connection established')
+        // announce our stored name on every (re)connect so peers see it
+        const name = getOperatorName()
+        if (name) sendApiMessage({ type: 'set-name', name })
       }
 
       socket.onmessage = event => {

@@ -59,6 +59,8 @@ export class StateManager {
       }
       case 'sync-device':
       case 'heartbeat':
+      case 'set-name':
+      case 'presence':
         // do nothing
         break
 

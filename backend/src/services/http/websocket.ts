@@ -1,4 +1,4 @@
-import { ApiOutMessage } from '@remote-mixer/types'
+import { ApiOutMessage, ClientPresence } from '@remote-mixer/types'
 import ws from 'ws'
 import { removeFromMutableArray, logger } from '@remote-mixer/utils'
 
@@ -26,10 +26,50 @@ export const sockets: ws[] = []
 /** Pings sent to each socket since its last pong. */
 const missedPongs = new WeakMap<ws, number>()
 
+/** Presence bookkeeping per connected socket. */
+const socketPresence = new Map<ws, ClientPresence>()
+
+let nextClientId = 0
+
+function getPresenceMessage(): ApiOutMessage {
+  // derive from the live socket list, so clients removed from `sockets` never
+  // linger in a broadcast even if their presence record is still in the map
+  const clients: ClientPresence[] = []
+  for (const socket of sockets) {
+    const presence = socketPresence.get(socket)
+    if (presence) clients.push(presence)
+  }
+  return { type: 'presence', clients }
+}
+
+/** Broadcasts the current roster of connected clients to everyone. */
+export function broadcastPresence(): void {
+  if (!sockets.length) return
+  broadcastToSockets(getPresenceMessage())
+}
+
+/** Records a client's chosen name and lets everyone know. */
+export function setClientName(socket: ws, name: string): void {
+  const presence = socketPresence.get(socket)
+  if (!presence) return
+  presence.name = name
+  broadcastPresence()
+}
+
+/** Marks a client as having made the most recent change and lets everyone know. */
+export function touchClient(socket: ws): void {
+  const presence = socketPresence.get(socket)
+  if (!presence) return
+  presence.lastChange = Date.now()
+  broadcastPresence()
+}
+
 function removeSocket(socket: ws) {
   if (!sockets.includes(socket)) return
   logger.info('Socket disconnected')
   removeFromMutableArray(sockets, socket)
+  socketPresence.delete(socket)
+  broadcastPresence()
 }
 
 /**
@@ -60,6 +100,15 @@ export function registerSocket(socket: ws): void {
   sockets.push(socket)
   missedPongs.set(socket, 0)
 
+  const clientId = `client-${++nextClientId}`
+  socketPresence.set(socket, {
+    id: clientId,
+    name: null,
+    // initialise to connect time so the most recently connected client is the
+    // natural "last change" pick until someone actually edits something
+    lastChange: Date.now(),
+  })
+
   socket.on('message', (message: Buffer) => {
     logger.trace('incoming message:', message)
     let parsed: unknown
@@ -81,7 +130,8 @@ export function registerSocket(socket: ws): void {
   socket.on('close', () => removeSocket(socket))
   socket.on('error', () => removeSocket(socket))
 
-  sendSocketMessage(socket, getSyncMessage())
+  sendSocketMessage(socket, getSyncMessage(clientId))
+  broadcastPresence()
 }
 
 function sendSocketMessage(socket: ws, message: ApiOutMessage) {

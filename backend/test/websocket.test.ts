@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   checkSockets,
   registerSocket,
+  setClientName,
   sockets,
 } from '../src/services/http/websocket'
 
@@ -34,6 +35,13 @@ function connect() {
   const socket = new MockSocket()
   registerSocket(socket as unknown as ws)
   return socket
+}
+
+function lastPresence(socket: MockSocket) {
+  const messages = socket.send.mock.calls.map(([message]) =>
+    JSON.parse(message)
+  )
+  return messages.filter(message => message.type === 'presence').pop()
 }
 
 describe('websocket ping/pong', () => {
@@ -79,5 +87,41 @@ describe('websocket ping/pong', () => {
     expect(quiet.terminate).toHaveBeenCalledTimes(1)
     expect(alive.terminate).not.toHaveBeenCalled()
     expect(sockets).toEqual([alive])
+  })
+})
+
+describe('websocket presence', () => {
+  beforeEach(() => {
+    sockets.length = 0
+  })
+
+  it('broadcasts the roster when a client connects', () => {
+    const socket = connect()
+    const presence = lastPresence(socket)
+    expect(presence.type).toBe('presence')
+    expect(presence.clients).toHaveLength(1)
+    expect(presence.clients[0]).toMatchObject({ name: null })
+  })
+
+  it('drops a disconnected client from the roster', () => {
+    const a = connect()
+    const aId = lastPresence(a).clients[0].id
+
+    const b = connect()
+    const bId = lastPresence(a).clients.find((c: any) => c.id !== aId).id
+
+    b.emit('close')
+
+    const after = lastPresence(a)
+    const ids = after.clients.map((c: any) => c.id)
+    expect(ids).toContain(aId)
+    expect(ids).not.toContain(bId)
+  })
+
+  it('stores a client name in the roster', () => {
+    const socket = connect()
+    setClientName(socket as unknown as ws, 'Alice')
+    const presence = lastPresence(socket)
+    expect(presence.clients[0]).toMatchObject({ name: 'Alice' })
   })
 })
