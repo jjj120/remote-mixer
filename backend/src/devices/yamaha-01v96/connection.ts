@@ -1,7 +1,7 @@
-import midi, { Input, Output } from '@julusian/midi'
+import { Input, Output } from '@julusian/midi'
 
-const input = new midi.Input()
-const output = new midi.Output()
+const input = new Input()
+const output = new Output()
 
 function findAndOpenPort(midiPort: Input | Output) {
   const portCount = midiPort.getPortCount()
