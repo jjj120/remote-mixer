@@ -3,6 +3,7 @@ import { StateCategoryEntry } from '@remote-mixer/types'
 import { sendApiMessage } from '../api/api-wrapper'
 import {
   useDeviceCategory,
+  useDeviceConfiguration,
   useEntryState,
   useEffectiveRemoteMixerMode,
 } from '../api/state'
@@ -35,6 +36,7 @@ export function EntryControl({
 }: EntryControlProps) {
   const state = useEntryState(category, id) ?? ({} as StateCategoryEntry)
   const categoryInfo = useDeviceCategory(category)
+  const configuration = useDeviceConfiguration()
   const effectiveMode = useEffectiveRemoteMixerMode()
 
   function change(changedProperty: string, value: unknown) {
@@ -48,7 +50,7 @@ export function EntryControl({
   }
 
   const meterRef = useMeter(categoryInfo, id)
-  const color = useEntryColor(id, state)
+  const color = useEntryColor(id, state, configuration.colors)
 
   return (
     <Entry inactive={!state.on}>
