@@ -1,1 +1,1 @@
-docker build -t kryops/remote-mixer .
+docker build -t jjj120/remote-mixer .

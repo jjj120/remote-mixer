@@ -4,7 +4,7 @@
 // @ts-check
 /** @type {Partial<import('../backend/src/services/config').RemoteMixerConfiguration>} */
 const userConfig = {
-  httpPort: 8080,
+  httpPort: 80,
   // logLevel: 'debug',
   device: 'yamaha-01v96-min',
 

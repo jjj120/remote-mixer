@@ -1,1 +1,1 @@
-docker run --rm --privileged -p 8000:8000 -v $(pwd)/config:/usr/src/app/config -it --init kryops/remote-mixer
+docker run -d --privileged --restart unless-stopped -p 80:80 -v $(pwd)/config:/usr/src/app/config -it --name tonanlage --init jjj120/remote-mixer
