@@ -3,11 +3,11 @@
   "version": "0.0.1",
   "main": "dist/index.js",
   "repository": "https://github.com/kryops/remote-mixer",
-  "author": "Michael Strobel <michael@kryops.de>",
+  "author": "Michael Manzinger <michael@kryops.de>",
   "license": "MIT",
   "private": true,
   "engines": {
-    "node": ">=11.14.0"
+    "node": ">=24.0.0"
   },
   "scripts": {
     "build": "tsc -b ./src",
@@ -16,24 +16,28 @@
     "start": "cross-env NODE_ENV=production && node ."
   },
   "dependencies": {
+    "@julusian/midi": "^3.9.0",
     "@remote-mixer/controls": "*",
     "@remote-mixer/types": "*",
     "@remote-mixer/utils": "*",
-    "compression": "^1.7.4",
-    "express": "^4.18.2",
-    "midi": "^2.0.0",
-    "osc": "^2.4.4",
+    "compression": "^1.8.2",
+    "express": "^5.3.0",
+    "osc": "^2.4.5",
     "source-map-support": "^0.5.21",
-    "ws": "^8.13.0"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
-    "@types/compression": "^1.7.2",
-    "@types/express": "^4.17.17",
-    "@types/node": "^18.15.9",
-    "@types/prettier": "^2.7.2",
-    "@types/source-map-support": "^0.5.6",
-    "@types/ws": "^8.5.4",
-    "cross-env": "^7.0.3",
-    "nodemon": "^2.0.22"
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.6",
+    "@types/source-map-support": "^0.5.10",
+    "@types/ws": "^8.18.2",
+    "cross-env": "^10.1.0",
+    "nodemon": "^3.1.14"
+  },
+  "dependenciesMeta": {
+    "@julusian/midi": {
+      "built": true
+    }
   }
 }

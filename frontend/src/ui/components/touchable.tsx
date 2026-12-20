@@ -1,5 +1,5 @@
 import { css } from '@linaria/core'
-import { forwardRef, PointerEvent, TouchEvent, useRef } from 'react'
+import { PointerEvent, ReactNode, Ref, TouchEvent, useRef } from 'react'
 
 import { NormalizedTouchEvent, normalizeTouchEvent } from '../../util/touch'
 import { cx } from '../../util/styles'
@@ -28,12 +28,20 @@ export interface TouchableProps {
   onMove?: TouchEventListener
   className?: string
   title?: string
+  children?: ReactNode
+  ref?: Ref<HTMLDivElement>
 }
 
-export const Touchable = forwardRef<
-  HTMLDivElement,
-  TouchableProps & { children: any }
->(({ onTouch, onDown, onUp, onMove, className, children, title }, ref) => {
+export function Touchable({
+  onTouch,
+  onDown,
+  onUp,
+  onMove,
+  className,
+  children,
+  title,
+  ref,
+}: TouchableProps) {
   const pointerActive = useRef(false)
 
   const downListener: RawTouchEventListener | undefined =
@@ -102,12 +110,25 @@ export const Touchable = forwardRef<
             }
           : undefined
       }
+      onPointerCancel={
+        pointerEventSupport
+          ? e => {
+              if (pointerActive.current) onUp?.(normalizeTouchEvent(e))
+              pointerActive.current = false
+            }
+          : undefined
+      }
       onPointerMove={pointerEventSupport ? moveListener : undefined}
       onTouchStart={!pointerEventSupport ? downListener : undefined}
       onTouchEnd={!pointerEventSupport ? upListener : undefined}
+      onTouchCancel={
+        !pointerEventSupport && onUp
+          ? e => onUp(normalizeTouchEvent(e))
+          : undefined
+      }
       onTouchMove={!pointerEventSupport ? moveListener : undefined}
     >
       {children}
     </div>
   )
-})
+}

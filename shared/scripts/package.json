@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "main": "dist/src/index.js",
   "repository": "https://github.com/kryops/remote-mixer",
-  "author": "Michael Strobel <michael@kryops.de>",
+  "author": "Michael Manzinger <michael@kryops.de>",
   "license": "MIT",
   "private": true,
   "scripts": {
@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@remote-mixer/types": "*",
-    "sucrase": "^3.30.0",
+    "sucrase": "^3.35.0",
     "xlsx": "^0.18.5"
   }
 }

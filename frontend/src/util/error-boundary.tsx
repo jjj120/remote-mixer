@@ -1,4 +1,4 @@
-import { Component } from 'react'
+import { Component, ReactNode } from 'react'
 import { logger } from '@remote-mixer/utils'
 
 interface ErrorInfo {
@@ -12,13 +12,13 @@ interface ErrorBoundaryState {
 }
 
 export class ErrorBoundary extends Component<
-  { children?: any },
+  { children?: ReactNode },
   ErrorBoundaryState
 > {
   state: ErrorBoundaryState = {}
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    this.prepareError(error, info)
+    void this.prepareError(error, info)
   }
 
   async prepareError(error: Error, { componentStack }: ErrorInfo) {

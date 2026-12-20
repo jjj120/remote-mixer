@@ -1,12 +1,26 @@
 import { css } from '@linaria/core'
+import {
+  DeviceConfigurationCategory,
+  FaderProperty,
+  RemoteMixerState,
+} from '@remote-mixer/types'
+import { useEffect, useMemo } from 'react'
 
-import { baseline, iconShade } from '../styles'
-import { memoInProduction } from '../../util/development'
-import { Tabs } from '../containers/tabs'
-import { useDeviceConfiguration } from '../../api/state'
+import {
+  useSyncedState,
+  updateIemSendSelection,
+  useDeviceConfiguration,
+  useIemSendSelection,
+  useEffectiveRemoteMixerMode,
+} from '../../api/state'
 import { CategoryControl } from '../../controls/category-control'
+import { Tabs } from '../containers/tabs'
+import { baseline, iconShade } from '../styles'
+import { hasActiveOverlays } from '../overlays/overlay'
 
 import { CornerOverlay } from './corner-overlay'
+import { showIemSendSelectorDialog } from './iem-view-selector-dialog'
+import { IemSendToggle } from './iem-view-toggle'
 
 const mainContainer = css`
   display: flex;
@@ -33,14 +47,117 @@ const content = css`
   }
 `
 
-export const MainContainer = memoInProduction(() => {
+function getAvailableSends(
+  categories: DeviceConfigurationCategory[],
+  state: RemoteMixerState
+): FaderProperty[] {
+  const sends: FaderProperty[] = []
+  const seenKeys = new Set<string>()
+
+  for (const category of categories) {
+    if (category.faderProperties) {
+      for (const prop of category.faderProperties) {
+        if (
+          prop.key !== 'value' &&
+          (prop.key.startsWith('aux') ||
+            prop.key.startsWith('mix') ||
+            prop.key.startsWith('mtx'))
+        ) {
+          if (!seenKeys.has(prop.key)) {
+            seenKeys.add(prop.key)
+
+            const match = prop.key.match(/^([a-z]+)(\d+)$/)
+            let displayLabel = prop.label
+
+            if (match) {
+              const [, categoryKey, index] = match
+              const categoryState = state.categories[categoryKey]
+              if (categoryState && categoryState[index]) {
+                const entry = categoryState[index]
+                if (entry.name) {
+                  displayLabel = entry.name
+                }
+              }
+            }
+
+            sends.push({
+              key: prop.key,
+              label: displayLabel,
+            })
+          }
+        }
+      }
+    }
+  }
+
+  return sends
+}
+
+export const MainContainer = () => {
   const { categories } = useDeviceConfiguration()
+  const effectiveMode = useEffectiveRemoteMixerMode()
+  const iemSend = useIemSendSelection()
+  const state = useSyncedState()
+
+  const availableSends = useMemo(
+    () => getAvailableSends(categories, state),
+    [categories, state]
+  )
+
+  useEffect(() => {
+    if (hasActiveOverlays()) return
+
+    if (
+      effectiveMode === 'iem' &&
+      iemSend === null &&
+      availableSends.length > 0
+    ) {
+      void showIemSendSelectorDialog(availableSends, false).then(
+        selectedSend => {
+          if (selectedSend !== null) {
+            updateIemSendSelection(selectedSend)
+          }
+        }
+      )
+    }
+  }, [effectiveMode, iemSend, availableSends])
+
+  const visibleCategories = useMemo(() => {
+    let filtered = categories.filter(
+      category => !category.modes || category.modes.includes(effectiveMode)
+    )
+
+    if (effectiveMode === 'iem' && iemSend) {
+      filtered = filtered
+        .map(category => {
+          if (category.faderProperties && category.faderProperties.length > 0) {
+            const selectedProp = category.faderProperties.find(
+              prop => prop.key === iemSend
+            )
+
+            if (selectedProp) {
+              return {
+                ...category,
+                faderProperties: [selectedProp],
+              }
+            }
+
+            return null
+          }
+
+          return category
+        })
+        .filter((cat): cat is DeviceConfigurationCategory => cat !== null)
+    }
+
+    return filtered
+  }, [categories, effectiveMode, iemSend])
 
   return (
     <div className={mainContainer}>
       <div className={content}>
         <Tabs
-          tabs={categories.map(category => ({
+          tabs={visibleCategories.map(category => ({
             id: category.key,
             label: category.label,
             content: <CategoryControl category={category} />,
@@ -48,6 +165,9 @@ export const MainContainer = memoInProduction(() => {
         />
       </div>
       <CornerOverlay />
+      {effectiveMode === 'iem' && availableSends.length > 0 && (
+        <IemSendToggle availableSends={availableSends} />
+      )}
     </div>
   )
-})
+}

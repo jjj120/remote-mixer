@@ -31,12 +31,12 @@ export default class Yamaha01v96DeviceController implements DeviceController {
         }
       }
 
-      if (message === null) {
+      if (internalMessage === null) {
         logger.debug('<== unhandled message', formatMessage(message))
       }
     })
 
-    sync()
+    void sync()
 
     setInterval(() => {
       sendMessage(getMeterReqest())
@@ -51,18 +51,21 @@ export default class Yamaha01v96DeviceController implements DeviceController {
 
     const message = getChangeMessage(category, id, property, value)
     logger.debug(
-      `==> change ${category} ${id} ${property} ${value} =>`,
+      `==> change ${category} ${id} ${property} ${String(value)} =>`,
       formatMessage(message)
     )
     if (message) sendMessage(message)
 
-    if (category === 'ch' && (property === 'value' || property === 'on')) {
-      refreshDependentChannels(id, property)
+    if (
+      (category === 'ch' || category === 'aux' || category === 'bus') &&
+      (property === 'value' || property === 'on')
+    ) {
+      void refreshDependentChannels(category, id, property)
     }
   }
 
   sync(): void {
     logger.debug('==> synchronizing...')
-    sync()
+    void sync()
   }
 }

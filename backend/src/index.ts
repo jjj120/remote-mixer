@@ -34,7 +34,7 @@ setLogLevel(logLevel)
 // actual initialization
 
 async function init() {
-  await Promise.all([initHttpServer()])
+  await initHttpServer()
 
   await new Promise<void>(resolve => httpServer.listen(httpPort, resolve))
 
@@ -44,4 +44,4 @@ async function init() {
   )
 }
 
-init()
+void init()

@@ -1,14 +1,18 @@
 import { StateCategoryEntry } from '@remote-mixer/types'
 
 import { sendApiMessage } from '../api/api-wrapper'
-import { useDeviceCategory, useDeviceConfiguration, useEntryState } from '../api/state'
+import {
+  useDeviceCategory,
+  useEntryState,
+  useEffectiveRemoteMixerMode,
+} from '../api/state'
+import { useEntryColor } from '../hooks/entry-color'
 import { useMeter } from '../hooks/meter'
 import { Button } from '../ui/buttons/button'
 import { Entry } from '../ui/containers/entry'
 import { Fader } from '../ui/controls/fader/fader'
 import { iconDetails } from '../ui/icons'
 import { Icon } from '../ui/icons/icon'
-
 
 import {
   value_to_db,
@@ -31,11 +35,9 @@ export function EntryControl({
 }: EntryControlProps) {
   const state = useEntryState(category, id) ?? ({} as StateCategoryEntry)
   const categoryInfo = useDeviceCategory(category)
+  const effectiveMode = useEffectiveRemoteMixerMode()
 
-  const configuration = useDeviceConfiguration()
-  const colors = configuration.colors
-
-  function change(changedProperty: string, value: any) {
+  function change(changedProperty: string, value: unknown) {
     sendApiMessage({
       type: 'change',
       category,
@@ -45,23 +47,16 @@ export function EntryControl({
     })
   }
 
-  function selectColor(stateColor: string | undefined, configColor: string) {
-    if (stateColor) {
-      return stateColor;
-    }
-    if (configColor != "") {
-      return configColor
-    }
-    return undefined
-  }
-
   const meterRef = useMeter(categoryInfo, id)
+  const color = useEntryColor(id, state)
 
   return (
     <Entry inactive={!state.on}>
-      <Button onDown={() => change('on', !state.on)} active={state.on}>
-        {state.on ? 'ON' : 'OFF'}
-      </Button>
+      {effectiveMode !== 'iem' && (
+        <Button onDown={() => change('on', !state.on)} active={state.on}>
+          {state.on ? 'ON' : 'OFF'}
+        </Button>
+      )}
       <Fader
         value={state[property] ?? 0}
         onChange={value => change(property, value)}
@@ -69,7 +64,7 @@ export function EntryControl({
         step={1}
         label={(categoryInfo.namePrefix ?? '') + id}
         subLabel={state.name}
-        color={selectColor(state.color, colors[id])}
+        color={color}
         meterRef={meterRef}
       />
       <Button
@@ -78,12 +73,14 @@ export function EntryControl({
       >
         {db_to_string(value_to_db(state[property] ?? 0) ?? 0, 5)}
       </Button>
-      {/*<Icon
-        icon={iconDetails}
-        hoverable
-        padding
-        onClick={() => showEntryDialog({ category, id })}
-      />*/}
+      {effectiveMode !== 'iem' && (
+        <Icon
+          icon={iconDetails}
+          hoverable
+          padding
+          onClick={() => showEntryDialog({ category, id })}
+        />
+      )}
     </Entry>
   )
 }

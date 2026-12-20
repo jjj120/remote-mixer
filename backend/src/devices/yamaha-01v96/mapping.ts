@@ -159,7 +159,7 @@ export const messageMapping: MessageMapping[] = [
     },
 
     outgoing: (category, id, property, value) => {
-      if (category !== 'ch' && !property.startsWith('aux')) return null
+      if (category !== 'ch' || !property.startsWith('aux')) return null
 
       const aux = property.slice(3)
       const type = `kInputAUX/kAUX${aux}Level`
@@ -215,9 +215,26 @@ export const messageMapping: MessageMapping[] = [
   // pairs
   {
     incoming: message => {
-      if (message.type !== 'kInputPair/kPair' || !message.data) return null
-      updateChannelPair(String(message.channel + 1), data2On(message.data))
-      return true
+      if (!message.type?.endsWith('Pair/kPair') || !message.data) return null
+
+      const category = message.type.startsWith('kInput')
+        ? 'ch'
+        : message.type.startsWith('kBus')
+          ? 'bus'
+          : 'aux'
+
+      const paired = data2On(message.data)
+      const channelId = String(message.channel + 1)
+
+      updateChannelPair(category, channelId, paired)
+
+      return {
+        type: 'change',
+        category,
+        id: channelId,
+        property: 'paired',
+        value: paired,
+      }
     },
   },
 
@@ -257,7 +274,7 @@ export const messageMapping: MessageMapping[] = [
   {
     incoming: message => {
       if (message.dataType === 0x10) {
-        sync()
+        void sync()
       }
       return null
     },

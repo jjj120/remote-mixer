@@ -6,6 +6,8 @@ import {
 } from '@remote-mixer/types'
 import { assertNever } from '@remote-mixer/utils'
 
+const forbiddenKeys = new Set(['__proto__', 'constructor', 'prototype'])
+
 export class StateManager {
   state: RemoteMixerState = {
     categories: {},
@@ -21,11 +23,23 @@ export class StateManager {
         break
 
       case 'meters':
-        Object.assign(this.state.meters, message.meters)
+        this.state.meters = {
+          ...this.state.meters,
+          ...message.meters,
+        }
         break
 
-      case 'change':
+      case 'change': {
         const { category, id, property, value } = message
+
+        // prevent prototype pollution through malicious keys
+        if (
+          forbiddenKeys.has(category) ||
+          forbiddenKeys.has(id) ||
+          forbiddenKeys.has(property)
+        ) {
+          return false
+        }
 
         const categoryEntry = this.state.categories[category]
 
@@ -36,10 +50,13 @@ export class StateManager {
         } else if (!categoryEntry[id]) {
           this.state.categories[category][id] = { [property]: value }
         } else {
-          this.state.categories[category][id][property] = value
+          this.state.categories[category][id] = {
+            ...this.state.categories[category][id],
+            [property]: value,
+          }
         }
         break
-
+      }
       case 'sync-device':
       case 'heartbeat':
         // do nothing
