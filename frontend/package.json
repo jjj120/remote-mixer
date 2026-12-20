@@ -8,7 +8,7 @@
   "scripts": {
     "build": "vp build",
     "build:dev": "vp build --mode development",
-    "clean": "rimraf dist",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "lint:css": "stylelint '**/*.@(ts|tsx)'",
     "dev": "vp dev",
     "tsc:watch": "tsc -b --watch"
