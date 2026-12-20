@@ -8,13 +8,20 @@ import ws from 'ws'
 
 import { mode } from './config'
 import { deviceController } from './device'
-import { broadcastToSockets } from './http/websocket'
+import {
+  broadcastToSockets,
+  setClientName,
+  touchClient,
+} from './http/websocket'
 import { applyStateFromMessage, getState } from './state'
 
 /** Validates untrusted client input before it reaches the state. */
 export function isApiInMessage(message: unknown): message is ApiInMessage {
   if (typeof message !== 'object' || message === null) return false
-  const { type, category, id, property } = message as Record<string, unknown>
+  const { type, category, id, property, name } = message as Record<
+    string,
+    unknown
+  >
 
   switch (type) {
     case 'change':
@@ -23,6 +30,8 @@ export function isApiInMessage(message: unknown): message is ApiInMessage {
         typeof id === 'string' &&
         typeof property === 'string'
       )
+    case 'set-name':
+      return typeof name === 'string'
     case 'sync-device':
       return true
     default:
@@ -31,6 +40,12 @@ export function isApiInMessage(message: unknown): message is ApiInMessage {
 }
 
 export function handleApiMessage(message: ApiInMessage, source: ws): void {
+  // presence bookkeeping messages are handled before they reach the state
+  if (message.type === 'set-name') {
+    setClientName(source, message.name)
+    return
+  }
+
   if (!applyStateFromMessage(message)) return
 
   switch (message.type) {
@@ -38,6 +53,7 @@ export function handleApiMessage(message: ApiInMessage, source: ws): void {
       const { category, id, property, value } = message
       deviceController.change(category, id, property, value)
       broadcastToSockets(message, source)
+      touchClient(source)
       break
     }
     case 'sync-device':
@@ -49,12 +65,13 @@ export function handleApiMessage(message: ApiInMessage, source: ws): void {
   }
 }
 
-export function getSyncMessage(): ApiSyncMessage {
+export function getSyncMessage(clientId: string): ApiSyncMessage {
   return {
     type: 'sync',
     state: getState(),
     device: deviceController.deviceConfig,
     mode,
+    clientId,
   }
 }
 

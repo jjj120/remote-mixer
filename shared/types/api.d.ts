@@ -7,6 +7,11 @@ export interface ApiSyncDeviceMessage {
   type: 'sync-device'
 }
 
+export interface ApiSetNameMessage {
+  type: 'set-name'
+  name: string
+}
+
 export interface ApiChangeMessage {
   type: 'change'
   category: string
@@ -20,6 +25,21 @@ export interface ApiSyncMessage {
   state: RemoteMixerState
   device?: DeviceConfiguration
   mode: RemoteMixerMode
+  /** The id the server assigned to this client, so it can tell itself apart from others. */
+  clientId: string
+}
+
+export interface ApiPresenceMessage {
+  type: 'presence'
+  /** Every currently connected client, in connection order. */
+  clients: ClientPresence[]
+}
+
+export interface ClientPresence {
+  id: string
+  name: string | null
+  /** Timestamp (ms epoch) of the last state change made by this client. */
+  lastChange: number
 }
 
 export interface ApiMetersMessage {
@@ -32,9 +52,13 @@ export interface ApiHeartBeatMessage {
   type: 'heartbeat'
 }
 
-export type ApiInMessage = ApiChangeMessage | ApiSyncDeviceMessage
+export type ApiInMessage =
+  | ApiChangeMessage
+  | ApiSyncDeviceMessage
+  | ApiSetNameMessage
 export type ApiOutMessage =
   | ApiHeartBeatMessage
   | ApiSyncMessage
   | ApiMetersMessage
   | ApiChangeMessage
+  | ApiPresenceMessage

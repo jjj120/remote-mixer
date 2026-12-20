@@ -13,7 +13,8 @@ const topRightOverlay = css`
   position: absolute;
   z-index: ${zCornerOverlay};
   transform: translate3d(0, 0, 0);
-  top: 0;
+  /* keep it below the presence indicator, which also sits in the top-right corner */
+  top: ${baseline(9)};
   right: 0;
 `
 

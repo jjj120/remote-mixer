@@ -21,6 +21,7 @@ import { hasActiveOverlays } from '../overlays/overlay'
 import { CornerOverlay } from './corner-overlay'
 import { showIemSendSelectorDialog } from './iem-view-selector-dialog'
 import { IemSendToggle } from './iem-view-toggle'
+import { PresenceIndicator } from './presence-indicator'
 
 const mainContainer = css`
   display: flex;
@@ -165,6 +166,7 @@ export const MainContainer = () => {
         />
       </div>
       <CornerOverlay />
+      <PresenceIndicator />
       {effectiveMode === 'iem' && availableSends.length > 0 && (
         <IemSendToggle availableSends={availableSends} />
       )}

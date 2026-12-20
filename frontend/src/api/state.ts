@@ -1,6 +1,7 @@
 import { StateManager } from '@remote-mixer/controls'
 import {
   ApiOutMessage,
+  ClientPresence,
   DeviceConfiguration,
   DeviceConfigurationCategory,
   RemoteMixerMode,
@@ -22,6 +23,10 @@ let deviceConfiguration: DeviceConfiguration
 const deviceConfigurationMap = new Map<string, DeviceConfigurationCategory>()
 let remoteMixerMode: RemoteMixerMode = 'full'
 let iemSendSelection: IemSendSelection | null = getIemSendSelection()
+/** The id the server assigned to this client (set on the first sync). */
+let selfClientId: string | null = null
+/** The current roster of connected clients, including this one. */
+let presenceClients: ClientPresence[] = []
 
 export const stateEvents = new Emittery()
 
@@ -29,6 +34,7 @@ export const metersEvent = 'meters'
 export const syncEvent = 'sync'
 export const iemSendEvent = 'iemSend'
 export const bypassIemModeEvent = 'bypassIemMode'
+export const presenceEvent = 'presence'
 
 let bypassIemMode =
   window.location.hostname === 'localhost' ||
@@ -54,7 +60,9 @@ export function handleApiMessage(message: ApiOutMessage): void {
       if (message.mode) {
         remoteMixerMode = message.mode
       }
+      selfClientId = message.clientId ?? null
       void stateEvents.emit(syncEvent)
+      void stateEvents.emit(presenceEvent)
       break
 
     case 'meters':
@@ -63,6 +71,11 @@ export function handleApiMessage(message: ApiOutMessage): void {
 
     case 'change':
       void stateEvents.emit(message.category + message.id)
+      break
+
+    case 'presence':
+      presenceClients = message.clients
+      void stateEvents.emit(presenceEvent)
       break
 
     case 'heartbeat':
@@ -85,11 +98,14 @@ function subscribeTo(event: string) {
 const subscribeToSync = subscribeTo(syncEvent)
 const subscribeToIemSend = subscribeTo(iemSendEvent)
 const subscribeToBypassIemMode = subscribeTo(bypassIemModeEvent)
+const subscribeToPresence = subscribeTo(presenceEvent)
 
 const getDeviceConfiguration = () => deviceConfiguration
 const getRemoteMixerMode = () => remoteMixerMode
 const getIemSend = () => iemSendSelection
 const getBypassIemMode = () => bypassIemMode
+const getSelfClientId = () => selfClientId
+const getPresenceClients = () => presenceClients
 
 /** The state object is replaced on every sync, but not on changes. */
 export function useSyncedState(): RemoteMixerState {
@@ -148,6 +164,17 @@ export function updateIemSendSelection(send: IemSendSelection): void {
 
 export function useBypassIemMode(): boolean {
   return useSyncExternalStore(subscribeToBypassIemMode, getBypassIemMode)
+}
+
+export interface ClientPresenceState {
+  selfId: string | null
+  clients: ClientPresence[]
+}
+
+export function usePresence(): ClientPresenceState {
+  const selfId = useSyncExternalStore(subscribeToPresence, getSelfClientId)
+  const clients = useSyncExternalStore(subscribeToPresence, getPresenceClients)
+  return { selfId, clients }
 }
 
 export function useEffectiveRemoteMixerMode(): RemoteMixerMode {
