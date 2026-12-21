@@ -17,7 +17,6 @@ import { iconDetails } from '../ui/icons'
 import { Icon } from '../ui/icons/icon'
 import { baseline, textShade, warnShade } from '../ui/styles'
 
-import { cx } from '../util/styles'
 import {
   value_to_db,
   db_to_value,
@@ -33,11 +32,6 @@ const onOffGroup = css`
   align-items: center;
 `
 
-const onOffGroupWithBadge = css`
-  /* reserve space for the badge so it doesn't overlap the fader below */
-  margin-bottom: ${baseline(6)};
-`
-
 const mutedBadge = css`
   position: absolute;
   top: calc(100% + ${baseline(0.5)});
@@ -45,6 +39,8 @@ const mutedBadge = css`
      margin, so inset the badge by the same amount) */
   left: ${baseline()};
   right: 0;
+  /* the badge sits over the fader below, so lift it onto a higher layer */
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -99,12 +95,7 @@ export function EntryControl({
   return (
     <Entry inactive={!state.on}>
       {effectiveMode !== 'iem' && (
-        <div
-          className={cx(
-            onOffGroup,
-            categoryInfo.mutedBadge && hasSignal && onOffGroupWithBadge
-          )}
-        >
+        <div className={onOffGroup}>
           <Button onDown={() => change('on', !state.on)} active={state.on}>
             {state.on ? 'ON' : 'OFF'}
           </Button>
