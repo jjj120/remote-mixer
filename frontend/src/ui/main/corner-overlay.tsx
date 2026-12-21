@@ -4,12 +4,21 @@ import { sendApiMessage } from '../../api/api-wrapper'
 import {
   toggleBypassIemMode,
   useBypassIemMode,
+  useDeviceConfiguration,
   useRemoteMixerMode,
 } from '../../api/state'
 import { useSettings } from '../../hooks/settings'
-import { iconFullscreen, iconLight, iconSync, iconTune } from '../icons'
+import {
+  iconFullscreen,
+  iconLight,
+  iconScenes,
+  iconSync,
+  iconTune,
+} from '../icons'
 import { Icon } from '../icons/icon'
 import { zCornerOverlay, baseline } from '../styles'
+
+import { showSceneDialog } from './scene-dialog'
 
 const cornerOverlay = css`
   position: absolute;
@@ -40,6 +49,7 @@ export function CornerOverlay() {
   const { lightMode, updateSettings } = useSettings()
   const serverMode = useRemoteMixerMode()
   const bypassIemMode = useBypassIemMode()
+  const { scenes } = useDeviceConfiguration()
   return (
     <>
       <div className={cornerOverlay}>
@@ -49,6 +59,16 @@ export function CornerOverlay() {
           hoverable
           onClick={() => sendApiMessage({ type: 'sync-device' })}
         />
+        {scenes && (
+          <div title="Scenes">
+            <Icon
+              className={cornerIcon}
+              icon={iconScenes}
+              hoverable
+              onClick={() => showSceneDialog()}
+            />
+          </div>
+        )}
         <Icon
           className={cornerIcon}
           icon={iconLight}
