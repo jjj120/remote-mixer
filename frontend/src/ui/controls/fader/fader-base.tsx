@@ -5,7 +5,7 @@ import { ensureBetween } from '@remote-mixer/utils'
 import { Touchable } from '../../components/touchable'
 import { getTouchEventOffset } from '../../../util/touch'
 import { cx } from '../../../util/styles'
-import { baseline, iconShade, baselinePx } from '../../styles'
+import { baseline, iconShade, errorShade, baselinePx } from '../../styles'
 
 export const faderWidth = baselinePx * 12
 export const faderHeight = baselinePx * 120
@@ -45,6 +45,7 @@ export interface FaderBaseProps {
   onUp?: () => void
   children?: ReactNode
   meterRef?: React.RefObject<HTMLDivElement | null>
+  isClipping?: boolean
 }
 
 export function FaderBase({
@@ -53,6 +54,7 @@ export function FaderBase({
   onUp,
   children,
   meterRef,
+  isClipping,
 }: FaderBaseProps) {
   const trackRef = useRef<HTMLDivElement>(null)
 
@@ -71,7 +73,13 @@ export function FaderBase({
     >
       {children}
       <div className={track} ref={trackRef}>
-        {meterRef && <div className={meterTrack} ref={meterRef} />}
+        {meterRef && (
+          <div
+            className={meterTrack}
+            ref={meterRef}
+            style={isClipping ? { background: errorShade(0) } : undefined}
+          />
+        )}
       </div>
     </Touchable>
   )
