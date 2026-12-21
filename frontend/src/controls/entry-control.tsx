@@ -53,7 +53,7 @@ export function EntryControl({
   const color = useEntryColor(id, state, configuration.colors)
 
   return (
-    <Entry inactive={!state.on}>
+    <Entry inactive={!state.on} badgeEnabled={!!categoryInfo.mutedBadge}>
       {effectiveMode !== 'iem' && (
         <Button onDown={() => change('on', !state.on)} active={state.on}>
           {state.on ? 'ON' : 'OFF'}
