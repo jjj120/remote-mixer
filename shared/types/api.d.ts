@@ -27,6 +27,8 @@ export interface ApiSyncMessage {
   mode: RemoteMixerMode
   /** The id the server assigned to this client, so it can tell itself apart from others. */
   clientId: string
+  /** Whether the server currently has contact with the physical console. */
+  deviceOnline: boolean
 }
 
 export interface ApiPresenceMessage {
@@ -52,6 +54,12 @@ export interface ApiHeartBeatMessage {
   type: 'heartbeat'
 }
 
+export interface ApiDeviceStatusMessage {
+  type: 'device-status'
+  /** Whether the server currently has contact with the physical console. */
+  online: boolean
+}
+
 export type ApiInMessage =
   | ApiChangeMessage
   | ApiSyncDeviceMessage
@@ -62,3 +70,4 @@ export type ApiOutMessage =
   | ApiMetersMessage
   | ApiChangeMessage
   | ApiPresenceMessage
+  | ApiDeviceStatusMessage

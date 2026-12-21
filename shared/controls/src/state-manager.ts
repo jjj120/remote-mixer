@@ -61,6 +61,7 @@ export class StateManager {
       case 'heartbeat':
       case 'set-name':
       case 'presence':
+      case 'device-status':
         // do nothing
         break
 
