@@ -49,7 +49,7 @@ export function EntryControl({
     })
   }
 
-  const meterRef = useMeter(categoryInfo, id)
+  const { meterRef, isClipping } = useMeter(categoryInfo, id) ?? {}
   const color = useEntryColor(id, state, configuration.colors)
 
   return (
@@ -68,6 +68,7 @@ export function EntryControl({
         subLabel={state.name}
         color={color}
         meterRef={meterRef}
+        isClipping={isClipping}
       />
       <Button
         onDown={() => change(property, db_to_value(0))}

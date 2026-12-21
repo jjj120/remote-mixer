@@ -16,7 +16,7 @@ export function EntryDialogFaders({ category, id }: EntryDialogFadersProps) {
   const state = useEntryState(category, id) ?? ({} as StateCategoryEntry)
   const categoryInfo = useDeviceCategory(category)
 
-  const meterRef = useMeter(categoryInfo, id)
+  const { meterRef, isClipping } = useMeter(categoryInfo, id) ?? {}
 
   const properties = categoryInfo.faderProperties ?? [
     { key: 'value', label: 'Value' },
@@ -43,6 +43,7 @@ export function EntryDialogFaders({ category, id }: EntryDialogFadersProps) {
             step={1}
             label={label}
             meterRef={key === 'value' ? meterRef : undefined}
+            isClipping={key === 'value' ? isClipping : undefined}
           />
         </Entry>
       ))}
