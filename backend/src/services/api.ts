@@ -4,13 +4,14 @@ import {
   ApiScenesMessage,
   ApiSyncMessage,
 } from '@remote-mixer/types'
-import { assertNever } from '@remote-mixer/utils'
+import { assertNever, logger } from '@remote-mixer/utils'
 import ws from 'ws'
 
-import { mode } from './config'
+import { mode, scenePin } from './config'
 import { deviceController } from './device'
 import {
   broadcastToSockets,
+  sendMessageTo,
   setClientName,
   touchClient,
 } from './http/websocket'
@@ -19,7 +20,7 @@ import { applyStateFromMessage, getState } from './state'
 /** Validates untrusted client input before it reaches the state. */
 export function isApiInMessage(message: unknown): message is ApiInMessage {
   if (typeof message !== 'object' || message === null) return false
-  const { type, category, id, property, name, number, title } =
+  const { type, category, id, property, name, number, title, pin } =
     message as Record<string, unknown>
 
   switch (type) {
@@ -36,8 +37,9 @@ export function isApiInMessage(message: unknown): message is ApiInMessage {
     case 'scene-request':
       return true
     case 'scene-recall':
-    case 'scene-store':
       return typeof number === 'number'
+    case 'scene-store':
+      return typeof number === 'number' && typeof pin === 'string'
     case 'scene-rename':
       return typeof number === 'number' && typeof title === 'string'
     default:
@@ -70,9 +72,22 @@ export function handleApiMessage(message: ApiInMessage, source: ws): void {
     case 'scene-recall':
       deviceController.recallScene?.(message.number)
       return
-    case 'scene-store':
+    case 'scene-store': {
+      // Server-side PIN gate. The pin is never forwarded to the device/console:
+      // it only gates whether we tell it to store at all.
+      if (message.pin !== scenePin) {
+        logger.warn('Rejected scene store: wrong PIN')
+        sendMessageTo(source, {
+          type: 'scene-store-result',
+          success: false,
+          message: 'Wrong PIN',
+        })
+        return
+      }
       deviceController.storeScene?.(message.number)
+      sendMessageTo(source, { type: 'scene-store-result', success: true })
       return
+    }
     case 'scene-rename':
       deviceController.renameScene?.(message.number, message.title)
       return

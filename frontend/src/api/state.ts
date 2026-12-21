@@ -41,6 +41,7 @@ export const scenesEvent = 'scenes'
 export const iemSendEvent = 'iemSend'
 export const bypassIemModeEvent = 'bypassIemMode'
 export const presenceEvent = 'presence'
+export const sceneStoreResultEvent = 'sceneStoreResult'
 
 let bypassIemMode =
   window.location.hostname === 'localhost' ||
@@ -95,6 +96,10 @@ export function handleApiMessage(message: ApiOutMessage): void {
     case 'presence':
       presenceClients = message.clients
       void stateEvents.emit(presenceEvent)
+      break
+
+    case 'scene-store-result':
+      void stateEvents.emit(sceneStoreResultEvent, message)
       break
 
     case 'heartbeat':

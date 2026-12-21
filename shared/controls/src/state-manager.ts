@@ -66,6 +66,7 @@ export class StateManager {
       case 'scene-recall':
       case 'scene-store':
       case 'scene-rename':
+      case 'scene-store-result':
         // do nothing
         break
 

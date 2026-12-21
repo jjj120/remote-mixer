@@ -68,6 +68,16 @@ export interface ApiSceneRecallMessage {
 export interface ApiSceneStoreMessage {
   type: 'scene-store'
   number: number
+  /** Server-side PIN gate. Never forwarded to the device / console. */
+  pin: string
+}
+
+/** Response to a store attempt, sent to the requesting client only. */
+export interface ApiSceneStoreResultMessage {
+  type: 'scene-store-result'
+  success: boolean
+  /** Human-readable reason, set when success is false (e.g. wrong PIN). */
+  message?: string
 }
 
 export interface ApiSceneRenameMessage {
@@ -98,3 +108,4 @@ export type ApiOutMessage =
   | ApiChangeMessage
   | ApiPresenceMessage
   | ApiScenesMessage
+  | ApiSceneStoreResultMessage

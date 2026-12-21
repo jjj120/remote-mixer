@@ -193,11 +193,11 @@ function SceneDialogContent() {
     }
   }
 
-  const store = async (number: number) => {
+  const store = (number: number) => {
     const title = scenes.find(scene => scene.number === number)?.title ?? ''
-    if (await confirmStoreScene(number, title)) {
-      sendApiMessage({ type: 'scene-store', number })
-    }
+    // The store dialog collects the PIN and sends the store message itself
+    // (see confirmStoreScene), so it can show a wrong-PIN error inline.
+    void confirmStoreScene(number, title)
   }
 
   const rename = (number: number, title: string) => {
@@ -212,8 +212,7 @@ function SceneDialogContent() {
           icon={iconSave}
           disabled={currentScene === null || currentScene < 1}
           onDown={() => {
-            if (currentScene !== null && currentScene >= 1)
-              void store(currentScene)
+            if (currentScene !== null && currentScene >= 1) store(currentScene)
           }}
         >
           Save to current scene
@@ -233,7 +232,7 @@ function SceneDialogContent() {
               scene={scene}
               current={scene.number === currentScene}
               onRecall={() => void recall(scene.number)}
-              onStore={() => void store(scene.number)}
+              onStore={() => store(scene.number)}
               onRename={title => rename(scene.number, title)}
             />
           ))
