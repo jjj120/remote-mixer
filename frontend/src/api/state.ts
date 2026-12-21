@@ -27,6 +27,8 @@ let iemSendSelection: IemSendSelection | null = getIemSendSelection()
 let selfClientId: string | null = null
 /** The current roster of connected clients, including this one. */
 let presenceClients: ClientPresence[] = []
+/** Whether the server currently has contact with the physical console. */
+let deviceOnline = true
 
 export const stateEvents = new Emittery()
 
@@ -35,6 +37,7 @@ export const syncEvent = 'sync'
 export const iemSendEvent = 'iemSend'
 export const bypassIemModeEvent = 'bypassIemMode'
 export const presenceEvent = 'presence'
+export const deviceStatusEvent = 'deviceStatus'
 
 let bypassIemMode =
   window.location.hostname === 'localhost' ||
@@ -61,12 +64,18 @@ export function handleApiMessage(message: ApiOutMessage): void {
         remoteMixerMode = message.mode
       }
       selfClientId = message.clientId ?? null
+      deviceOnline = message.deviceOnline
       void stateEvents.emit(syncEvent)
       void stateEvents.emit(presenceEvent)
       break
 
     case 'meters':
       void stateEvents.emit(metersEvent)
+      break
+
+    case 'device-status':
+      deviceOnline = message.online
+      void stateEvents.emit(deviceStatusEvent)
       break
 
     case 'change':
@@ -99,6 +108,7 @@ const subscribeToSync = subscribeTo(syncEvent)
 const subscribeToIemSend = subscribeTo(iemSendEvent)
 const subscribeToBypassIemMode = subscribeTo(bypassIemModeEvent)
 const subscribeToPresence = subscribeTo(presenceEvent)
+const subscribeToDeviceStatus = subscribeTo(deviceStatusEvent)
 
 const getDeviceConfiguration = () => deviceConfiguration
 const getRemoteMixerMode = () => remoteMixerMode
@@ -106,6 +116,7 @@ const getIemSend = () => iemSendSelection
 const getBypassIemMode = () => bypassIemMode
 const getSelfClientId = () => selfClientId
 const getPresenceClients = () => presenceClients
+const getDeviceOnline = () => deviceOnline
 
 /** The state object is replaced on every sync, but not on changes. */
 export function useSyncedState(): RemoteMixerState {
@@ -175,6 +186,10 @@ export function usePresence(): ClientPresenceState {
   const selfId = useSyncExternalStore(subscribeToPresence, getSelfClientId)
   const clients = useSyncExternalStore(subscribeToPresence, getPresenceClients)
   return { selfId, clients }
+}
+
+export function useDeviceOnline(): boolean {
+  return useSyncExternalStore(subscribeToDeviceStatus, getDeviceOnline)
 }
 
 export function useEffectiveRemoteMixerMode(): RemoteMixerMode {

@@ -1,4 +1,5 @@
 import {
+  ApiDeviceStatusMessage,
   ApiHeartBeatMessage,
   ApiInMessage,
   ApiSyncMessage,
@@ -8,6 +9,7 @@ import ws from 'ws'
 
 import { mode } from './config'
 import { deviceController } from './device'
+import { getDeviceOnline } from './device-status'
 import {
   broadcastToSockets,
   setClientName,
@@ -72,9 +74,16 @@ export function getSyncMessage(clientId: string): ApiSyncMessage {
     device: deviceController.deviceConfig,
     mode,
     clientId,
+    deviceOnline: getDeviceOnline(),
   }
 }
 
 export function getApiHeartBeatMessage(): ApiHeartBeatMessage {
   return { type: 'heartbeat' }
+}
+
+export function getDeviceStatusMessage(
+  online: boolean
+): ApiDeviceStatusMessage {
+  return { type: 'device-status', online }
 }
