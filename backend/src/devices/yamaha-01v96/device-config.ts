@@ -41,4 +41,5 @@ export const deviceConfig: DeviceConfiguration = {
       modes: ['full'],
     },
   ],
+  scenes: true,
 }

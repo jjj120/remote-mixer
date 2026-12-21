@@ -6,6 +6,7 @@ import {
   DeviceConfigurationCategory,
   RemoteMixerMode,
   RemoteMixerState,
+  SceneInfo,
   StateCategoryEntry,
 } from '@remote-mixer/types'
 import { assertNever } from '@remote-mixer/utils'
@@ -27,11 +28,16 @@ let iemSendSelection: IemSendSelection | null = getIemSendSelection()
 let selfClientId: string | null = null
 /** The current roster of connected clients, including this one. */
 let presenceClients: ClientPresence[] = []
+/** The current scene list, populated when the device supports scenes. */
+let scenes: SceneInfo[] = []
+/** The currently-recalled scene number (null until known). */
+let currentScene: number | null = null
 
 export const stateEvents = new Emittery()
 
 export const metersEvent = 'meters'
 export const syncEvent = 'sync'
+export const scenesEvent = 'scenes'
 export const iemSendEvent = 'iemSend'
 export const bypassIemModeEvent = 'bypassIemMode'
 export const presenceEvent = 'presence'
@@ -60,13 +66,26 @@ export function handleApiMessage(message: ApiOutMessage): void {
       if (message.mode) {
         remoteMixerMode = message.mode
       }
+      if (message.scenes) {
+        scenes = message.scenes
+      }
+      if (message.currentScene !== undefined) {
+        currentScene = message.currentScene
+      }
       selfClientId = message.clientId ?? null
       void stateEvents.emit(syncEvent)
+      void stateEvents.emit(scenesEvent)
       void stateEvents.emit(presenceEvent)
       break
 
     case 'meters':
       void stateEvents.emit(metersEvent)
+      break
+
+    case 'scenes':
+      scenes = message.scenes
+      currentScene = message.currentScene
+      void stateEvents.emit(scenesEvent)
       break
 
     case 'change':
@@ -96,6 +115,7 @@ function subscribeTo(event: string) {
 }
 
 const subscribeToSync = subscribeTo(syncEvent)
+const subscribeToScenes = subscribeTo(scenesEvent)
 const subscribeToIemSend = subscribeTo(iemSendEvent)
 const subscribeToBypassIemMode = subscribeTo(bypassIemModeEvent)
 const subscribeToPresence = subscribeTo(presenceEvent)
@@ -106,6 +126,8 @@ const getIemSend = () => iemSendSelection
 const getBypassIemMode = () => bypassIemMode
 const getSelfClientId = () => selfClientId
 const getPresenceClients = () => presenceClients
+const getScenes = () => scenes
+const getCurrentScene = () => currentScene
 
 /** The state object is replaced on every sync, but not on changes. */
 export function useSyncedState(): RemoteMixerState {
@@ -175,6 +197,17 @@ export function usePresence(): ClientPresenceState {
   const selfId = useSyncExternalStore(subscribeToPresence, getSelfClientId)
   const clients = useSyncExternalStore(subscribeToPresence, getPresenceClients)
   return { selfId, clients }
+}
+
+export interface ScenesState {
+  scenes: SceneInfo[]
+  currentScene: number | null
+}
+
+export function useScenes(): ScenesState {
+  const scenes = useSyncExternalStore(subscribeToScenes, getScenes)
+  const currentScene = useSyncExternalStore(subscribeToScenes, getCurrentScene)
+  return { scenes, currentScene }
 }
 
 export function useEffectiveRemoteMixerMode(): RemoteMixerMode {

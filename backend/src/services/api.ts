@@ -1,6 +1,7 @@
 import {
   ApiHeartBeatMessage,
   ApiInMessage,
+  ApiScenesMessage,
   ApiSyncMessage,
 } from '@remote-mixer/types'
 import { assertNever } from '@remote-mixer/utils'
@@ -18,10 +19,8 @@ import { applyStateFromMessage, getState } from './state'
 /** Validates untrusted client input before it reaches the state. */
 export function isApiInMessage(message: unknown): message is ApiInMessage {
   if (typeof message !== 'object' || message === null) return false
-  const { type, category, id, property, name } = message as Record<
-    string,
-    unknown
-  >
+  const { type, category, id, property, name, number, title } =
+    message as Record<string, unknown>
 
   switch (type) {
     case 'change':
@@ -34,8 +33,25 @@ export function isApiInMessage(message: unknown): message is ApiInMessage {
       return typeof name === 'string'
     case 'sync-device':
       return true
+    case 'scene-request':
+      return true
+    case 'scene-recall':
+    case 'scene-store':
+      return typeof number === 'number'
+    case 'scene-rename':
+      return typeof number === 'number' && typeof title === 'string'
     default:
       return false
+  }
+}
+
+export function getScenesMessage(): ApiScenesMessage | null {
+  if (!deviceController.getScenes || !deviceController.getCurrentScene)
+    return null
+  return {
+    type: 'scenes',
+    scenes: deviceController.getScenes(),
+    currentScene: deviceController.getCurrentScene(),
   }
 }
 
@@ -44,6 +60,24 @@ export function handleApiMessage(message: ApiInMessage, source: ws): void {
   if (message.type === 'set-name') {
     setClientName(source, message.name)
     return
+  }
+
+  // Scene commands are handled before the (unrelated) state application below.
+  switch (message.type) {
+    case 'scene-request':
+      deviceController.requestScenes?.()
+      return
+    case 'scene-recall':
+      deviceController.recallScene?.(message.number)
+      return
+    case 'scene-store':
+      deviceController.storeScene?.(message.number)
+      return
+    case 'scene-rename':
+      deviceController.renameScene?.(message.number, message.title)
+      return
+    default:
+      break
   }
 
   if (!applyStateFromMessage(message)) return
@@ -66,12 +100,19 @@ export function handleApiMessage(message: ApiInMessage, source: ws): void {
 }
 
 export function getSyncMessage(clientId: string): ApiSyncMessage {
+  const scenesMessage = getScenesMessage()
   return {
     type: 'sync',
     state: getState(),
     device: deviceController.deviceConfig,
     mode,
     clientId,
+    ...(scenesMessage
+      ? {
+          scenes: scenesMessage.scenes,
+          currentScene: scenesMessage.currentScene,
+        }
+      : {}),
   }
 }
 

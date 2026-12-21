@@ -38,4 +38,5 @@ export const deviceConfig: DeviceConfiguration = {
     },
   ],
   colors: ['', '', '', '', '#ff4040', '#ffdb29', '#7eff80'],
+  scenes: true,
 }

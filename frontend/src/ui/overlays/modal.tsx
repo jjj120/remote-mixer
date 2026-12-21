@@ -8,6 +8,7 @@ import {
   baseline,
   iconShade,
   backgroundColor,
+  errorShade,
 } from '../styles'
 import { iconClose } from '../icons'
 import { lightTheme } from '../light-theme'
@@ -112,6 +113,15 @@ const buttonIcon = css`
   padding-right: ${baseline(2)};
 `
 
+const dangerButton = css`
+  background: ${errorShade(0)};
+  color: #fff;
+
+  &:active {
+    background: ${errorShade(1)};
+  }
+`
+
 export function Modal<T>({
   title,
   content,
@@ -141,10 +151,10 @@ export function Modal<T>({
           {Content && <Content onClose={onClose} />}
           {buttons && buttons.length > 0 && (
             <div className={buttonContainer}>
-              {buttons.map(({ icon, label, value }) => (
+              {buttons.map(({ icon, label, value, danger }) => (
                 <a
                   key={label}
-                  className={buttonStyle}
+                  className={`${buttonStyle}${danger ? ` ${dangerButton}` : ''}`}
                   onClick={() => onClose?.(value)}
                 >
                   <Icon icon={icon} className={buttonIcon} />

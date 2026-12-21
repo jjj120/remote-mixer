@@ -18,8 +18,16 @@ export function sendApiMessage(message: ApiInMessage) {
 
   // we keep the UI more responsive by applying the new state straight away
   // instead of waiting for the response; presence bookkeeping messages have
-  // no local mixer state to update
-  if (message.type !== 'sync-device' && message.type !== 'set-name') {
+  // no local mixer state to update, and scene messages are reflected back by
+  // the server's `scenes` broadcast (and have no per-control state to set).
+  if (
+    message.type !== 'sync-device' &&
+    message.type !== 'set-name' &&
+    message.type !== 'scene-request' &&
+    message.type !== 'scene-recall' &&
+    message.type !== 'scene-store' &&
+    message.type !== 'scene-rename'
+  ) {
     handleApiMessage(message)
   }
 }

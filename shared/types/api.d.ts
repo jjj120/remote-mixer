@@ -1,4 +1,4 @@
-import { DeviceConfiguration } from './device'
+import { DeviceConfiguration, SceneInfo } from './device'
 import { RemoteMixerState } from './state'
 
 export type RemoteMixerMode = 'iem' | 'full'
@@ -27,6 +27,10 @@ export interface ApiSyncMessage {
   mode: RemoteMixerMode
   /** The id the server assigned to this client, so it can tell itself apart from others. */
   clientId: string
+  /** Present when the device supports scenes. */
+  scenes?: SceneInfo[]
+  /** The currently-recalled scene number, or null if unknown. */
+  currentScene?: number | null
 }
 
 export interface ApiPresenceMessage {
@@ -52,13 +56,45 @@ export interface ApiHeartBeatMessage {
   type: 'heartbeat'
 }
 
+export interface ApiSceneRequestMessage {
+  type: 'scene-request'
+}
+
+export interface ApiSceneRecallMessage {
+  type: 'scene-recall'
+  number: number
+}
+
+export interface ApiSceneStoreMessage {
+  type: 'scene-store'
+  number: number
+}
+
+export interface ApiSceneRenameMessage {
+  type: 'scene-rename'
+  number: number
+  title: string
+}
+
+export interface ApiScenesMessage {
+  type: 'scenes'
+  scenes: SceneInfo[]
+  /** The currently-recalled scene number, or null if unknown. */
+  currentScene: number | null
+}
+
 export type ApiInMessage =
   | ApiChangeMessage
   | ApiSyncDeviceMessage
   | ApiSetNameMessage
+  | ApiSceneRequestMessage
+  | ApiSceneRecallMessage
+  | ApiSceneStoreMessage
+  | ApiSceneRenameMessage
 export type ApiOutMessage =
   | ApiHeartBeatMessage
   | ApiSyncMessage
   | ApiMetersMessage
   | ApiChangeMessage
   | ApiPresenceMessage
+  | ApiScenesMessage

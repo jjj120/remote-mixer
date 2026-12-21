@@ -19,6 +19,7 @@ import { baseline, iconShade } from '../styles'
 import { hasActiveOverlays } from '../overlays/overlay'
 
 import { CornerOverlay } from './corner-overlay'
+import { SceneOverlay } from './scene-overlay'
 import { showIemSendSelectorDialog } from './iem-view-selector-dialog'
 import { IemSendToggle } from './iem-view-toggle'
 import { PresenceIndicator } from './presence-indicator'
@@ -166,6 +167,7 @@ export const MainContainer = () => {
         />
       </div>
       <CornerOverlay />
+      <SceneOverlay />
       <PresenceIndicator />
       {effectiveMode === 'iem' && availableSends.length > 0 && (
         <IemSendToggle availableSends={availableSends} />
