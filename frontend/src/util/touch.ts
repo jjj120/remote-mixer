@@ -9,26 +9,45 @@ export interface NormalizedTouchEvent<T extends HTMLElement = HTMLElement> {
 }
 
 export function normalizeTouchEvent<T extends HTMLElement = HTMLElement>(
-  e: PointerEvent<T> | TouchEvent<T>
+  e: PointerEvent<T> | TouchEvent<T>,
+  identifier?: number
 ): NormalizedTouchEvent<T> {
-  if ((e as any).clientX) {
-    const pointerEvent = e as PointerEvent<T>
+  if ('pointerId' in e) {
+    // PointerEvent already carries that pointer's own coordinates.
     return {
       type: e.type,
-      clientX: pointerEvent.clientX,
-      clientY: pointerEvent.clientY,
+      clientX: e.clientX,
+      clientY: e.clientY,
       originalEvent: e,
     }
   }
 
   const touchEvent = e as TouchEvent<T>
-  const touch = touchEvent.targetTouches?.[0] ?? touchEvent.changedTouches?.[0]
+  const touch = pickTouch(touchEvent, identifier)
   return {
     type: e.type,
     clientX: touch?.clientX,
     clientY: touch?.clientY,
     originalEvent: e,
   }
+}
+
+// Picks the touch that belongs to this element so a finger only ever drives the
+// strip it started on, even when several fingers are touching the screen.
+function pickTouch<T extends HTMLElement>(
+  e: TouchEvent<T>,
+  identifier?: number
+) {
+  if (identifier !== undefined) {
+    for (const list of [e.changedTouches, e.targetTouches]) {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].identifier === identifier) {
+          return list[i]
+        }
+      }
+    }
+  }
+  return e.targetTouches?.[0] ?? e.changedTouches?.[0]
 }
 
 export interface OffsetCoordinates {
