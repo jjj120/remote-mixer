@@ -9,7 +9,7 @@ import {
   useEffectiveRemoteMixerMode,
 } from '../api/state'
 import { useEntryColor } from '../hooks/entry-color'
-import { useMeter } from '../hooks/meter'
+import { useMeter, useMeterDb } from '../hooks/meter'
 import { Button } from '../ui/buttons/button'
 import { Entry } from '../ui/containers/entry'
 import { Fader } from '../ui/controls/fader/fader'
@@ -90,19 +90,25 @@ export function EntryControl({
   const meterRef = useMeter(categoryInfo, id)
   const color = useEntryColor(id, state, configuration.colors)
 
+  // Only surface the muted badge when there is actual signal on the channel.
+  // "No signal" is treated as below the threshold, so a silent muted channel
+  // does not show the MUTED badge.
+  const meterDb = useMeterDb(categoryInfo, id)
+  const hasSignal = meterDb !== undefined && meterDb > -10
+
   return (
     <Entry inactive={!state.on}>
       {effectiveMode !== 'iem' && (
         <div
           className={cx(
             onOffGroup,
-            categoryInfo.mutedBadge && onOffGroupWithBadge
+            categoryInfo.mutedBadge && hasSignal && onOffGroupWithBadge
           )}
         >
           <Button onDown={() => change('on', !state.on)} active={state.on}>
             {state.on ? 'ON' : 'OFF'}
           </Button>
-          {!state.on && categoryInfo.mutedBadge && (
+          {!state.on && categoryInfo.mutedBadge && hasSignal && (
             <span className={mutedBadge}>MUTED</span>
           )}
         </div>
