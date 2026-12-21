@@ -1,3 +1,4 @@
+import { css } from '@linaria/core'
 import { StateCategoryEntry } from '@remote-mixer/types'
 
 import { sendApiMessage } from '../api/api-wrapper'
@@ -14,7 +15,9 @@ import { Entry } from '../ui/containers/entry'
 import { Fader } from '../ui/controls/fader/fader'
 import { iconDetails } from '../ui/icons'
 import { Icon } from '../ui/icons/icon'
+import { baseline, textShade, warnShade } from '../ui/styles'
 
+import { cx } from '../util/styles'
 import {
   value_to_db,
   db_to_value,
@@ -22,6 +25,41 @@ import {
 } from '../util/volume-converter'
 
 import { showEntryDialog } from './entry-dialog/entry-dialog'
+
+const onOffGroup = css`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+`
+
+const onOffGroupWithBadge = css`
+  /* reserve space for the badge so it doesn't overlap the fader below */
+  margin-bottom: ${baseline(6)};
+`
+
+const mutedBadge = css`
+  position: absolute;
+  top: calc(100% + ${baseline(0.5)});
+  /* align the badge with the button's box (the button carries a 1-unit left
+     margin, so inset the badge by the same amount) */
+  left: ${baseline()};
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: ${baseline(0.5)} 0;
+  box-sizing: border-box;
+  background: ${warnShade(0)};
+  color: ${textShade(0)};
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+`
 
 export interface EntryControlProps {
   category: string
@@ -53,11 +91,21 @@ export function EntryControl({
   const color = useEntryColor(id, state, configuration.colors)
 
   return (
-    <Entry inactive={!state.on} badgeEnabled={!!categoryInfo.mutedBadge}>
+    <Entry inactive={!state.on}>
       {effectiveMode !== 'iem' && (
-        <Button onDown={() => change('on', !state.on)} active={state.on}>
-          {state.on ? 'ON' : 'OFF'}
-        </Button>
+        <div
+          className={cx(
+            onOffGroup,
+            categoryInfo.mutedBadge && onOffGroupWithBadge
+          )}
+        >
+          <Button onDown={() => change('on', !state.on)} active={state.on}>
+            {state.on ? 'ON' : 'OFF'}
+          </Button>
+          {!state.on && categoryInfo.mutedBadge && (
+            <span className={mutedBadge}>MUTED</span>
+          )}
+        </div>
       )}
       <Fader
         value={state[property] ?? 0}
