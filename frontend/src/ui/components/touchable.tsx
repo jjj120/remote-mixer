@@ -17,9 +17,8 @@ const width = css`
 export type TouchEventListener = (
   e: NormalizedTouchEvent<HTMLDivElement>
 ) => void
-export type RawTouchEventListener = (
-  e: PointerEvent<HTMLDivElement> | TouchEvent<HTMLDivElement>
-) => void
+export type RawEvent = PointerEvent<HTMLDivElement> | TouchEvent<HTMLDivElement>
+export type RawTouchEventListener = (e: RawEvent) => void
 
 export interface TouchableProps {
   onTouch?: TouchEventListener
@@ -42,12 +41,26 @@ export function Touchable({
   title,
   ref,
 }: TouchableProps) {
-  const pointerActive = useRef(false)
+  // The pointerId / touch identifier currently driving this element. Each strip
+  // is its own <Touchable>, so two fingers on two strips coexist; this tracks one
+  // finger per strip so a finger only ever drives the strip it started on.
+  const activeIdentifier = useRef<number | null>(null)
+
+  function pointerId(e: RawEvent) {
+    return (e as PointerEvent<HTMLDivElement>).pointerId
+  }
 
   const downListener: RawTouchEventListener | undefined =
     (onTouch || onDown) &&
     (e => {
-      const normalized = normalizeTouchEvent(e)
+      activeIdentifier.current = pointerEventSupport
+        ? pointerId(e)
+        : ((e as TouchEvent<HTMLDivElement>).changedTouches?.[0]?.identifier ??
+          null)
+      const normalized = normalizeTouchEvent(
+        e,
+        activeIdentifier.current ?? undefined
+      )
       if (onTouch) {
         onTouch(normalized)
       }
@@ -58,10 +71,16 @@ export function Touchable({
   const upListener: RawTouchEventListener | undefined =
     (onTouch || onUp) &&
     (e => {
-      if (pointerEventSupport && !pointerActive.current) {
+      if (activeIdentifier.current === null) {
         return
       }
-      const normalized = normalizeTouchEvent(e)
+      const identifier = pointerEventSupport
+        ? pointerId(e)
+        : activeIdentifier.current
+      if (pointerEventSupport && identifier !== activeIdentifier.current) {
+        return
+      }
+      const normalized = normalizeTouchEvent(e, identifier ?? undefined)
       if (onTouch) {
         onTouch(normalized)
       }
@@ -72,10 +91,16 @@ export function Touchable({
   const moveListener: RawTouchEventListener | undefined =
     (onTouch || onMove) &&
     (e => {
-      const normalized = normalizeTouchEvent(e)
-      if (pointerEventSupport && !pointerActive.current) {
+      if (activeIdentifier.current === null) {
         return
       }
+      const identifier = pointerEventSupport
+        ? pointerId(e)
+        : activeIdentifier.current
+      if (pointerEventSupport && identifier !== activeIdentifier.current) {
+        return
+      }
+      const normalized = normalizeTouchEvent(e, identifier ?? undefined)
       if (onTouch) {
         onTouch(normalized)
       }
@@ -92,8 +117,9 @@ export function Touchable({
       onPointerDown={
         pointerEventSupport
           ? e => {
-              ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
-              pointerActive.current = true
+              // Capture on the strip's own root element, not the child that was
+              // touched, so an optimistic re-render never releases the capture.
+              ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
               if (downListener) {
                 downListener(e)
               }
@@ -106,24 +132,42 @@ export function Touchable({
               if (upListener) {
                 upListener(e)
               }
-              pointerActive.current = false
+              activeIdentifier.current = null
             }
           : undefined
       }
       onPointerCancel={
         pointerEventSupport
           ? e => {
-              if (pointerActive.current) onUp?.(normalizeTouchEvent(e))
-              pointerActive.current = false
+              if (activeIdentifier.current !== null) {
+                onUp?.(normalizeTouchEvent(e, pointerId(e)))
+              }
+              activeIdentifier.current = null
             }
           : undefined
       }
       onPointerMove={pointerEventSupport ? moveListener : undefined}
       onTouchStart={!pointerEventSupport ? downListener : undefined}
-      onTouchEnd={!pointerEventSupport ? upListener : undefined}
+      onTouchEnd={
+        !pointerEventSupport
+          ? e => {
+              if (upListener) {
+                upListener(e)
+              }
+              activeIdentifier.current = null
+            }
+          : undefined
+      }
       onTouchCancel={
-        !pointerEventSupport && onUp
-          ? e => onUp(normalizeTouchEvent(e))
+        !pointerEventSupport
+          ? e => {
+              if (activeIdentifier.current !== null) {
+                onUp?.(
+                  normalizeTouchEvent(e, activeIdentifier.current ?? undefined)
+                )
+              }
+              activeIdentifier.current = null
+            }
           : undefined
       }
       onTouchMove={!pointerEventSupport ? moveListener : undefined}
