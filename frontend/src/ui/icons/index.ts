@@ -1,6 +1,7 @@
 // oxlint-disable-next-line no-restricted-imports
 import {
   mdiAccount,
+  mdiAlert,
   mdiArrowDown,
   mdiArrowUp,
   mdiCheck,
@@ -8,12 +9,16 @@ import {
   mdiChevronLeft,
   mdiChevronUp,
   mdiClose,
+  mdiContentSave,
   mdiDelete,
+  mdiFolderStar,
   mdiFullscreen,
   mdiGauge,
   mdiLightbulbOnOutline,
   mdiLoading,
   mdiPalette,
+  mdiPencil,
+  mdiPlay,
   mdiPlusCircle,
   mdiPower,
   mdiSync,
@@ -39,3 +44,8 @@ export const iconAccount = mdiAccount
 
 export const iconLight = mdiLightbulbOnOutline
 export const iconTune = mdiTune
+export const iconScenes = mdiFolderStar
+export const iconRecall = mdiPlay
+export const iconSave = mdiContentSave
+export const iconRename = mdiPencil
+export const iconDanger = mdiAlert

@@ -1,7 +1,13 @@
 import { css } from '@linaria/core'
 import { ReactNode } from 'react'
 
-import { baseline, iconShade, primaryShade, textShade } from '../styles'
+import {
+  baseline,
+  errorShade,
+  iconShade,
+  primaryShade,
+  textShade,
+} from '../styles'
 import { cx } from '../../util/styles'
 import { Touchable } from '../components/touchable'
 import { Icon } from '../icons/icon'
@@ -47,6 +53,20 @@ const button_disabled = css`
   opacity: 0.6;
 `
 
+const button_danger = css`
+  background: ${errorShade(0)};
+  color: #fff;
+
+  &:hover,
+  &:active {
+    background: ${errorShade(1)};
+  }
+
+  &:active > svg {
+    filter: none;
+  }
+`
+
 const button_transparent = css`
   background: transparent;
   margin-left: 0;
@@ -77,6 +97,8 @@ export interface ButtonProps {
   active?: boolean
   disabled?: boolean
   transparent?: boolean
+  /** Renders the button in the destructive red colour (e.g. for scene store). */
+  danger?: boolean
   className?: string
   title?: string
   width?: number
@@ -92,6 +114,7 @@ export function Button({
   active,
   disabled,
   transparent,
+  danger,
   className,
   title,
 }: ButtonProps) {
@@ -106,6 +129,7 @@ export function Button({
         (active === false || disabled) && button_inactive,
         disabled && button_disabled,
         transparent && button_transparent,
+        danger && button_danger,
         className
       )}
       title={title}

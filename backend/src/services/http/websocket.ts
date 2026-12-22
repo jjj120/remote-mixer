@@ -141,6 +141,11 @@ function sendSocketMessage(socket: ws, message: ApiOutMessage) {
   socket.send(messageString)
 }
 
+/** Sends a message to a single connected client (used for targeted replies). */
+export function sendMessageTo(client: ws, message: ApiOutMessage): void {
+  sendSocketMessage(client, message)
+}
+
 export async function initWebSocketServer(): Promise<void> {
   const wsServer = new ws.Server({ server: httpServer, path: '/websocket' })
   wsServer.on('connection', registerSocket)

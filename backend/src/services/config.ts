@@ -25,6 +25,13 @@ export interface RemoteMixerConfiguration {
    * Defaults to 'full'
    */
   mode: RemoteMixerMode
+
+  /**
+   * PIN required to store a scene. Rejected server-side before the device is
+   * told to store; the PIN is never forwarded to the console.
+   * Defaults to '4321'
+   */
+  scenePin: string
 }
 
 export const configDirectoryPath = join(__dirname, '../../../config')
@@ -49,3 +56,4 @@ export const logLevel = c(
 ) as LogLevel
 export const device = c('device', 'dummy')
 export const mode = c('mode', 'full')
+export const scenePin = c('scenePin', '4321')

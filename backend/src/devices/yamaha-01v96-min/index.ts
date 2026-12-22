@@ -1,4 +1,8 @@
-import { DeviceController, DeviceMessageListener } from '@remote-mixer/types'
+import {
+  DeviceController,
+  DeviceMessageListener,
+  SceneInfo,
+} from '@remote-mixer/types'
 import { logger } from '@remote-mixer/utils'
 
 import { connect, sendMessage } from './connection'
@@ -12,6 +16,16 @@ import {
 import { sync } from './sync'
 import { formatMessage } from './message'
 import { refreshDependentChannels } from './pairs-groups'
+import {
+  getCurrentScene,
+  handleIncomingSceneMessage,
+  recallScene,
+  renameScene,
+  requestSceneTitles,
+  sceneList,
+  setSceneListener,
+  storeScene,
+} from './scenes'
 
 // The 01v96 sends its meters 20 times a second, we only want to use half of them
 let skipNextMeterMessage = false
@@ -21,6 +35,10 @@ export default class Yamaha01v96DeviceController implements DeviceController {
 
   constructor(private listener: DeviceMessageListener) {
     connect(message => {
+      // Scene title responses and Program Changes are consumed here so they
+      // never reach the (unrelated) normal parameter mapping below.
+      if (handleIncomingSceneMessage(message)) return
+
       const internalMessage = interpretIncomingMessage(message)
       if (internalMessage && typeof internalMessage === 'object') {
         if (internalMessage.type === 'meters') {
@@ -37,10 +55,42 @@ export default class Yamaha01v96DeviceController implements DeviceController {
     })
 
     sync()
+    // Populate the scene list for (re)connecting clients.
+    requestSceneTitles()
 
     setInterval(() => {
       sendMessage(getMeterReqest())
     }, 10000)
+  }
+
+  getScenes(): SceneInfo[] {
+    return sceneList()
+  }
+
+  getCurrentScene(): number | null {
+    return getCurrentScene()
+  }
+
+  requestScenes(): void {
+    requestSceneTitles()
+  }
+
+  recallScene(number: number): void {
+    recallScene(number)
+  }
+
+  storeScene(number: number): void {
+    storeScene(number)
+  }
+
+  renameScene(number: number, title: string): void {
+    renameScene(number, title)
+  }
+
+  onScenesUpdated(
+    listener: (scenes: SceneInfo[], currentScene: number | null) => void
+  ): void {
+    setSceneListener(listener)
   }
 
   change(category: string, id: string, property: string, value: unknown): void {

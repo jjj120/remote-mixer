@@ -36,12 +36,35 @@ export interface DeviceConfigurationCategory {
 export interface DeviceConfiguration {
   categories: DeviceConfigurationCategory[]
   colors?: boolean | string[]
+  /** Whether this device exposes scene management (recall / store / titles). */
+  scenes?: boolean
+}
+
+export interface SceneInfo {
+  /** Scene number (1-99 on Yamaha boards; #0 and #U are read-only). */
+  number: number
+  title: string
 }
 
 export interface DeviceController {
   deviceConfig: DeviceConfiguration
   change(category: string, id: string, property: string, value: unknown): void
   sync?(): void
+
+  // Optional scene support. Scene-capable devices (Yamaha 01v96 / 01v96-min)
+  // implement these; `deviceConfig.scenes` is set to `true` alongside.
+  getScenes?(): SceneInfo[]
+  /** The currently-recalled scene number, or null if unknown. */
+  getCurrentScene?(): number | null
+  /** Ask the device to (re-)read its scene list and push an update. */
+  requestScenes?(): void
+  recallScene?(number: number): void
+  storeScene?(number: number): void
+  renameScene?(number: number, title: string): void
+  /** Register a callback fired whenever the scene list or current scene changes. */
+  onScenesUpdated?(
+    listener: (scenes: SceneInfo[], currentScene: number | null) => void
+  ): void
 }
 
 export interface DeviceControllerConstructor {

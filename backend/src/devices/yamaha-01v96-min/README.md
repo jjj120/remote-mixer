@@ -22,6 +22,19 @@ Depending on your operating system, you might have to install a USB-MIDI driver.
 - Set _Tx_ and _Rx_ in the _PARAMETER CHANGE_ row to _ON_, all other options to _OFF_
 - Set _Fader Resolution_ to _LOW_
 
+## Scenes
+
+The app can list, recall, store, and rename Scenes 1-99 using the Yamaha
+"Function call" system-exclusive messages (recall / store / title). This needs
+_Parameter change_ Tx/Rx enabled (see above) and does **not** rely on MIDI
+Program Change.
+
+The UI tracks the currently-recalled scene whenever you recall through the app.
+To also detect scenes recalled directly from the console's panel, enable MIDI
+_Program Change TX_ in the **MIDI > SETUP** tab; the app associates PCs with the
+default scene mapping (PC 1-99 &harr; Scene 1-99, PC 100 &harr; Scene 0), so a
+custom remapped console won't match.
+
 ## Links
 
 - Downloads: https://europe.yamaha.com/en/products/proaudio/mixers/01v96vcm/downloads.html

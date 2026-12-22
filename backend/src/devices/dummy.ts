@@ -4,6 +4,7 @@ import {
   DeviceController,
   DeviceMessageListener,
   DeviceMetersMessage,
+  SceneInfo,
 } from '@remote-mixer/types'
 import { logger } from '@remote-mixer/utils'
 
@@ -56,6 +57,36 @@ export default class DummyDeviceController implements DeviceController {
       },
     ],
     colors: true,
+    // Expose the scene feature so the top-right button can be tested without
+    // real hardware. The list is simulated in-memory (see the methods below).
+    scenes: true,
+  }
+
+  /** In-memory scene list, simulating what the console would report. */
+  private scenes: SceneInfo[] = [
+    { number: 1, title: 'FOH Basic' },
+    { number: 2, title: 'Acoustic Set' },
+    { number: 3, title: '' },
+    { number: 4, title: 'Rock Night' },
+    { number: 5, title: 'Jazz Quartet' },
+    { number: 6, title: '' },
+    { number: 7, title: 'Worship' },
+    { number: 8, title: 'Solo Singer' },
+    { number: 9, title: '' },
+    { number: 10, title: 'DJ Set' },
+    { number: 11, title: 'Full Band' },
+    { number: 12, title: '' },
+  ]
+
+  /** The currently-recalled scene number (simulated). */
+  private currentScene: number | null = 1
+
+  private sceneListener:
+    | ((scenes: SceneInfo[], currentScene: number | null) => void)
+    | null = null
+
+  private emitScenes(): void {
+    this.sceneListener?.([...this.scenes], this.currentScene)
   }
 
   private listener: DeviceMessageListener
@@ -154,5 +185,50 @@ export default class DummyDeviceController implements DeviceController {
 
   change(category: string, id: string, property: string, value: string): void {
     logger.debug('[dummy] change', category, id, property, value)
+  }
+
+  getScenes(): SceneInfo[] {
+    return [...this.scenes]
+  }
+
+  getCurrentScene(): number | null {
+    return this.currentScene
+  }
+
+  requestScenes(): void {
+    // Simulates re-reading the console list; just push the current snapshot.
+    this.emitScenes()
+  }
+
+  recallScene(number: number): void {
+    this.currentScene = number
+    logger.info('[dummy] recalled scene', number)
+    this.emitScenes()
+  }
+
+  storeScene(number: number): void {
+    // Simulate a store side-effect so there's visible feedback: if the target
+    // scene has no title yet, name it after the currently-recalled scene
+    // (titled scenes keep their existing title, matching the real 01v96).
+    const currentTitle = this.scenes.find(
+      scene => scene.number === this.currentScene
+    )?.title
+    const target = this.scenes.find(scene => scene.number === number)
+    if (target && !target.title && currentTitle) target.title = currentTitle
+    logger.info('[dummy] stored current mix into scene', number)
+    this.emitScenes()
+  }
+
+  renameScene(number: number, title: string): void {
+    const target = this.scenes.find(scene => scene.number === number)
+    if (target) target.title = title.trim()
+    logger.info('[dummy] renamed scene', number, 'to', title)
+    this.emitScenes()
+  }
+
+  onScenesUpdated(
+    listener: (scenes: SceneInfo[], currentScene: number | null) => void
+  ): void {
+    this.sceneListener = listener
   }
 }
