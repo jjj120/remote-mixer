@@ -2,8 +2,10 @@ import { ApiOutMessage, ClientPresence } from '@remote-mixer/types'
 import ws from 'ws'
 import { removeFromMutableArray, logger } from '@remote-mixer/utils'
 
+import { checkDeviceStatus, getDeviceOnline } from '../device-status'
 import {
   getApiHeartBeatMessage,
+  getDeviceStatusMessage,
   getSyncMessage,
   handleApiMessage,
   isApiInMessage,
@@ -146,6 +148,9 @@ export async function initWebSocketServer(): Promise<void> {
   setInterval(() => {
     checkSockets()
     broadcastToSockets(getApiHeartBeatMessage())
+    if (checkDeviceStatus()) {
+      broadcastToSockets(getDeviceStatusMessage(getDeviceOnline()))
+    }
   }, heartBeatInterval)
 }
 

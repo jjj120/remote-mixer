@@ -7,6 +7,20 @@ import {
 } from '@remote-mixer/types'
 import { logger } from '@remote-mixer/utils'
 
+/** Options for the dummy device, mainly for simulating console connectivity. */
+export interface DummyOptions {
+  /**
+   * Stop emitting after this many ms, simulating the console going offline.
+   * Omit to emit forever (the default behaviour).
+   */
+  disableAfterMs?: number
+  /**
+   * How long (ms) to stay offline before resuming. Only meaningful together
+   * with `disableAfterMs`; omit to stay offline until the server restarts.
+   */
+  restoreAfterMs?: number
+}
+
 export default class DummyDeviceController implements DeviceController {
   deviceConfig: DeviceConfiguration = {
     categories: [
@@ -44,7 +58,14 @@ export default class DummyDeviceController implements DeviceController {
     colors: true,
   }
 
-  constructor(private listener: DeviceMessageListener) {
+  private listener: DeviceMessageListener
+  private meterInterval: ReturnType<typeof setInterval> | undefined
+  private changeInterval: ReturnType<typeof setInterval> | undefined
+  private muteFlipInterval: ReturnType<typeof setInterval> | undefined
+
+  constructor(listener: DeviceMessageListener, options: DummyOptions = {}) {
+    this.listener = listener
+
     // Start with a stable mix of muted/unmuted channels so the "muted" badge is
     // demonstrable right away (odd channels on, even channels off). Defer to the
     // next tick so the WebSocket module is fully initialized before we emit (the
@@ -61,7 +82,31 @@ export default class DummyDeviceController implements DeviceController {
       }
     }, 0)
 
-    setInterval(() => {
+    this.startEmitting()
+
+    if (options.disableAfterMs != null) {
+      setTimeout(() => {
+        logger.info(
+          `[dummy] simulating console offline after ${options.disableAfterMs}ms`
+        )
+        this.stopEmitting()
+
+        if (options.restoreAfterMs != null) {
+          setTimeout(() => {
+            logger.info(
+              `[dummy] simulating console back online after ${options.restoreAfterMs}ms`
+            )
+            this.startEmitting()
+          }, options.restoreAfterMs)
+        }
+      }, options.disableAfterMs)
+    }
+  }
+
+  private startEmitting(): void {
+    this.stopEmitting()
+
+    this.meterInterval = setInterval(() => {
       const message: DeviceMetersMessage = {
         type: 'meters',
         meters: {},
@@ -73,7 +118,7 @@ export default class DummyDeviceController implements DeviceController {
       this.listener(message)
     }, 1000)
 
-    setInterval(() => {
+    this.changeInterval = setInterval(() => {
       const message: DeviceChangeMessage = {
         type: 'change',
         category: 'ch',
@@ -87,7 +132,7 @@ export default class DummyDeviceController implements DeviceController {
 
     // Periodically flip a channel's mute state so the "muted" badge appears and
     // disappears live while testing.
-    setInterval(() => {
+    this.muteFlipInterval = setInterval(() => {
       this.listener({
         type: 'change',
         category: 'ch',
@@ -96,6 +141,15 @@ export default class DummyDeviceController implements DeviceController {
         value: Math.random() < 0.5,
       })
     }, 2000)
+  }
+
+  private stopEmitting(): void {
+    if (this.meterInterval) clearInterval(this.meterInterval)
+    if (this.changeInterval) clearInterval(this.changeInterval)
+    if (this.muteFlipInterval) clearInterval(this.muteFlipInterval)
+    this.meterInterval = undefined
+    this.changeInterval = undefined
+    this.muteFlipInterval = undefined
   }
 
   change(category: string, id: string, property: string, value: string): void {
