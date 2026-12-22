@@ -18,6 +18,7 @@ export interface FaderProps {
   subLabel?: string
   color?: string
   meterRef?: React.RefObject<HTMLDivElement | null>
+  isClipping?: boolean
   onChange: (value: number) => void
   className?: string
 }
