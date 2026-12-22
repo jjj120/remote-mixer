@@ -24,6 +24,7 @@ export default class DummyDeviceController implements DeviceController {
           { key: 'aux4', label: 'AUX4' },
         ],
         modes: ['full', 'iem'],
+        mutedBadge: true,
       },
       {
         key: 'aux',
@@ -44,6 +45,22 @@ export default class DummyDeviceController implements DeviceController {
   }
 
   constructor(private listener: DeviceMessageListener) {
+    // Start with a stable mix of muted/unmuted channels so the "muted" badge is
+    // demonstrable right away (odd channels on, even channels off). Defer to the
+    // next tick so the WebSocket module is fully initialized before we emit (the
+    // server/websocket may not be ready when this constructor runs).
+    setTimeout(() => {
+      for (let i = 1; i <= 16; i++) {
+        this.listener({
+          type: 'change',
+          category: 'ch',
+          id: String(i),
+          property: 'on',
+          value: i % 2 === 1,
+        })
+      }
+    }, 0)
+
     setInterval(() => {
       const message: DeviceMetersMessage = {
         type: 'meters',
@@ -67,6 +84,18 @@ export default class DummyDeviceController implements DeviceController {
 
       this.listener(message)
     }, 1000)
+
+    // Periodically flip a channel's mute state so the "muted" badge appears and
+    // disappears live while testing.
+    setInterval(() => {
+      this.listener({
+        type: 'change',
+        category: 'ch',
+        id: String(1 + Math.floor(Math.random() * 16)),
+        property: 'on',
+        value: Math.random() < 0.5,
+      })
+    }, 2000)
   }
 
   change(category: string, id: string, property: string, value: string): void {

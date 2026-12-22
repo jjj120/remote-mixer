@@ -26,6 +26,11 @@ export interface DeviceConfigurationCategory {
    * - 'full': Only show in Full mode
    */
   modes?: RemoteMixerMode[]
+  /**
+   * Show a 'MUTED' badge on strips in this category when the channel is off.
+   * Defaults to off (no badge). Purely visual — no messages are sent.
+   */
+  mutedBadge?: boolean
 }
 
 export interface DeviceConfiguration {
