@@ -10,9 +10,10 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "build": "tsc -b ./src",
+    "build": "tsc -b ./src --force",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "dev": "yarn build && nodemon",
+    "serve": "nodemon",
     "start": "cross-env NODE_ENV=production && node ."
   },
   "dependencies": {

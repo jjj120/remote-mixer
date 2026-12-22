@@ -18,6 +18,7 @@
     "clean": "find . -type d -name dist -not -path './node_modules/*' -not -path './.yarn/*' -prune -exec rm -rf {} + && find . -name '*.tsbuildinfo' -not -path './node_modules/*' -not -path './.yarn/*' -delete && rimraf node_modules/.cache .linaria-cache tsconfig.tsbuildinfo",
     "backend": "yarn workspace @remote-mixer/backend",
     "build": "yarn run clean && run-p 'backend build' 'frontend build'",
+    "build:ts": "tsc -b --force shared/types shared/utils shared/controls backend/src frontend",
     "frontend": "yarn workspace @remote-mixer/frontend",
     "lint": "run-p --continue-on-error lint:oxlint lint:ts lint:format 'frontend lint:css'",
     "lint:oxlint": "vp lint",
@@ -27,7 +28,8 @@
     "prepare": "vp config && rimraf node_modules/.cache .linaria-cache && yarn build",
     "format": "vp fmt",
     "prod": "run-s build start",
-    "dev": "run-p 'backend dev' 'frontend dev' 'backend build --watch --preserveWatchOutput' 'frontend tsc:watch'",
+    "tsc:watch": "tsc -b backend/src frontend --watch --preserveWatchOutput",
+    "dev": "yarn build:ts && run-p 'backend serve' 'frontend dev' 'tsc:watch'",
     "start": "cross-env NODE_ENV=production && node .",
     "test": "vp test run"
   },
