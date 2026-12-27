@@ -4,12 +4,24 @@ import { useEffect, useState } from 'react'
 
 import { sendApiMessage } from '../../api/api-wrapper'
 import { useScenes } from '../../api/state'
-import { iconRename, iconRecall, iconSave, iconSync } from '../icons'
+import { Icon } from '../icons/icon'
+import {
+  iconLock,
+  iconRename,
+  iconRecall,
+  iconSave,
+  iconSync,
+  iconUnlock,
+} from '../icons'
 import { showModal } from '../overlays/modal'
 import { baseline, primaryShade, textShade, iconShade } from '../styles'
 import { Button } from '../buttons/button'
 
-import { confirmRecallScene, confirmStoreScene } from './scene-confirm-dialog'
+import {
+  confirmRecallScene,
+  confirmStoreScene,
+  confirmUnprotectScene,
+} from './scene-confirm-dialog'
 
 const dialogBody = css`
   min-width: ${baseline(96)};
@@ -61,6 +73,16 @@ const sceneTitleEmpty = css`
   color: ${iconShade(2)};
 `
 
+const sceneLock = css`
+  display: inline-flex;
+  align-items: center;
+  margin-left: ${baseline(1)};
+  vertical-align: middle;
+  position: relative;
+  top: ${baseline(-0.5)};
+  opacity: 0.7;
+`
+
 const actions = css`
   display: flex;
   align-items: center;
@@ -96,17 +118,20 @@ function SceneRow({
   onRecall,
   onStore,
   onRename,
+  onUnprotect,
 }: {
   scene: SceneInfo
   current: boolean
   onRecall: () => void
   onStore: () => void
   onRename: (title: string) => void
+  onUnprotect: () => void
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(scene.title)
 
-  const isStorable = scene.number >= 1
+  // #0 / #U are read-only, and write-protected scenes can't be stored either.
+  const isStorable = scene.number >= 1 && !scene.protect
 
   return (
     <div className={`${sceneRow}${current ? ` ${sceneRowCurrent}` : ''}`}>
@@ -139,7 +164,15 @@ function SceneRow({
         <div
           className={`${sceneTitle}${scene.title ? '' : ` ${sceneTitleEmpty}`}`}
         >
-          {scene.title || '—'}
+          <span>{scene.title || '—'}</span>
+          {scene.protect && (
+            <span
+              className={sceneLock}
+              title="Write-protected (cannot be stored)"
+            >
+              <Icon icon={iconLock} inline size={3.5} />
+            </span>
+          )}
         </div>
       )}
 
@@ -157,6 +190,14 @@ function SceneRow({
               icon={iconSave}
               title="Save mix here"
               onDown={onStore}
+            />
+          )}
+          {scene.protect && (
+            <Button
+              transparent
+              icon={iconUnlock}
+              title="Unlock (remove write-protection)"
+              onDown={onUnprotect}
             />
           )}
           <Button
@@ -204,13 +245,25 @@ function SceneDialogContent() {
     sendApiMessage({ type: 'scene-rename', number, title })
   }
 
+  const unprotect = (number: number) => {
+    void (async () => {
+      if (await confirmUnprotectScene(number)) {
+        sendApiMessage({ type: 'scene-protect', number, protect: false })
+      }
+    })()
+  }
+
   return (
     <div className={dialogBody}>
       <div className={saveCurrentRow}>
         <Button
           block
           icon={iconSave}
-          disabled={currentScene === null || currentScene < 1}
+          disabled={
+            currentScene === null ||
+            currentScene < 1 ||
+            currentSceneInfo?.protect
+          }
           onDown={() => {
             if (currentScene !== null && currentScene >= 1) store(currentScene)
           }}
@@ -220,6 +273,11 @@ function SceneDialogContent() {
             ? ` (${String(currentScene).padStart(2, '0')})`
             : ''}
         </Button>
+        {currentSceneInfo?.protect && (
+          <div className={emptyText}>
+            Current scene is write-protected and cannot be stored.
+          </div>
+        )}
       </div>
 
       <div className={sceneList}>
@@ -234,6 +292,7 @@ function SceneDialogContent() {
               onRecall={() => void recall(scene.number)}
               onStore={() => store(scene.number)}
               onRename={title => rename(scene.number, title)}
+              onUnprotect={() => unprotect(scene.number)}
             />
           ))
         )}

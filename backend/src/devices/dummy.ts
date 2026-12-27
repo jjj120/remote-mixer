@@ -51,7 +51,7 @@ export default class DummyDeviceController implements DeviceController {
   private scenes: SceneInfo[] = [
     { number: 1, title: 'FOH Basic' },
     { number: 2, title: 'Acoustic Set' },
-    { number: 3, title: '' },
+    { number: 3, title: '', protect: true },
     { number: 4, title: 'Rock Night' },
     { number: 5, title: 'Jazz Quartet' },
     { number: 6, title: '' },
@@ -60,7 +60,7 @@ export default class DummyDeviceController implements DeviceController {
     { number: 9, title: '' },
     { number: 10, title: 'DJ Set' },
     { number: 11, title: 'Full Band' },
-    { number: 12, title: '' },
+    { number: 12, title: '', protect: true },
   ]
 
   /** The currently-recalled scene number (simulated). */
@@ -141,6 +141,19 @@ export default class DummyDeviceController implements DeviceController {
     if (target) target.title = title.trim()
     logger.info('[dummy] renamed scene', number, 'to', title)
     this.emitScenes()
+  }
+
+  isSceneProtected(number: number): boolean {
+    return !!this.scenes.find(scene => scene.number === number)?.protect
+  }
+
+  setSceneProtected(number: number, protect: boolean): void {
+    const target = this.scenes.find(scene => scene.number === number)
+    if (target) {
+      target.protect = protect
+      logger.info('[dummy] set scene', number, 'protect', protect)
+      this.emitScenes()
+    }
   }
 
   onScenesUpdated(

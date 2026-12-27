@@ -39,6 +39,8 @@ export interface SceneInfo {
   /** Scene number (1-99 on Yamaha boards; #0 and #U are read-only). */
   number: number
   title: string
+  /** Whether the console reports this scene as write-protected. */
+  protect?: boolean
 }
 
 export interface DeviceController {
@@ -56,6 +58,10 @@ export interface DeviceController {
   recallScene?(number: number): void
   storeScene?(number: number): void
   renameScene?(number: number, title: string): void
+  /** Whether the given scene is write-protected on the console (if known). */
+  isSceneProtected?(number: number): boolean
+  /** Set (or clear) the write-protection of a scene on the console. */
+  setSceneProtected?(number: number, protect: boolean): void
   /** Register a callback fired whenever the scene list or current scene changes. */
   onScenesUpdated?(
     listener: (scenes: SceneInfo[], currentScene: number | null) => void

@@ -86,6 +86,13 @@ export interface ApiSceneRenameMessage {
   title: string
 }
 
+export interface ApiSceneProtectMessage {
+  type: 'scene-protect'
+  number: number
+  /** true = write-protect the scene, false = unlock it. */
+  protect: boolean
+}
+
 export interface ApiScenesMessage {
   type: 'scenes'
   scenes: SceneInfo[]
@@ -101,6 +108,7 @@ export type ApiInMessage =
   | ApiSceneRecallMessage
   | ApiSceneStoreMessage
   | ApiSceneRenameMessage
+  | ApiSceneProtectMessage
 export type ApiOutMessage =
   | ApiHeartBeatMessage
   | ApiSyncMessage

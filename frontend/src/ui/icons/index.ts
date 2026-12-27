@@ -16,6 +16,8 @@ import {
   mdiGauge,
   mdiLightbulbOnOutline,
   mdiLoading,
+  mdiLock,
+  mdiLockOpen,
   mdiPalette,
   mdiPencil,
   mdiPlay,
@@ -46,6 +48,8 @@ export const iconPencil = mdiPencil
 export const iconLight = mdiLightbulbOnOutline
 export const iconTune = mdiTune
 export const iconScenes = mdiFolderStar
+export const iconLock = mdiLock
+export const iconUnlock = mdiLockOpen
 export const iconRecall = mdiPlay
 export const iconSave = mdiContentSave
 export const iconRename = mdiPencil

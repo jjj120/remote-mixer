@@ -20,7 +20,7 @@ import { applyStateFromMessage, getState } from './state'
 /** Validates untrusted client input before it reaches the state. */
 export function isApiInMessage(message: unknown): message is ApiInMessage {
   if (typeof message !== 'object' || message === null) return false
-  const { type, category, id, property, name, number, title, pin } =
+  const { type, category, id, property, name, number, title, pin, protect } =
     message as Record<string, unknown>
 
   switch (type) {
@@ -42,6 +42,8 @@ export function isApiInMessage(message: unknown): message is ApiInMessage {
       return typeof number === 'number' && typeof pin === 'string'
     case 'scene-rename':
       return typeof number === 'number' && typeof title === 'string'
+    case 'scene-protect':
+      return typeof number === 'number' && typeof protect === 'boolean'
     default:
       return false
   }
@@ -88,12 +90,28 @@ export function handleApiMessage(message: ApiInMessage, source: ws): void {
         })
         return
       }
+      // The 01v96 silently refuses a store to a write-protected or read-only
+      // scene (recall still works). Detect it and tell the user instead of
+      // reporting a false "saved".
+      if (deviceController.isSceneProtected?.(message.number)) {
+        logger.warn('Rejected scene store: scene is write-protected')
+        sendMessageTo(source, {
+          type: 'scene-store-result',
+          success: false,
+          message:
+            'Scene is write-protected. Unprotect it on the console to save.',
+        })
+        return
+      }
       deviceController.storeScene?.(message.number)
       sendMessageTo(source, { type: 'scene-store-result', success: true })
       return
     }
     case 'scene-rename':
       deviceController.renameScene?.(message.number, message.title)
+      return
+    case 'scene-protect':
+      deviceController.setSceneProtected?.(message.number, message.protect)
       return
     default:
       break

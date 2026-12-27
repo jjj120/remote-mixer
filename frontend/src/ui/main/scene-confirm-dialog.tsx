@@ -69,6 +69,23 @@ export async function confirmRecallScene(number: number): Promise<boolean> {
 }
 
 /**
+ * Neutral confirmation before unlocking a write-protected scene. Locking is
+ * not destructive, but the user should still confirm before changing the
+ * console's scene protection.
+ */
+export async function confirmUnprotectScene(number: number): Promise<boolean> {
+  const sceneLabel = `Scene ${String(number).padStart(2, '0')}`
+  const result = await showDialog<boolean | null>(
+    confirmContent(
+      `Unlock ${sceneLabel}? This removes the write-protection so you can store to it.`
+    ),
+    [buttonCancel, buttonOk],
+    { title: 'Unlock scene' }
+  )
+  return result === true
+}
+
+/**
  * Scary red confirmation before storing the current mix to a scene. Storing
  * overwrites the scene's saved data and cannot be undone.
  *

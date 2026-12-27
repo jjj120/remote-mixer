@@ -19,11 +19,13 @@ import { refreshDependentChannels } from './pairs-groups'
 import {
   getCurrentScene,
   handleIncomingSceneMessage,
+  isSceneProtected,
   recallScene,
   renameScene,
   requestSceneTitles,
   sceneList,
   setSceneListener,
+  setSceneProtected,
   storeScene,
 } from './scenes'
 
@@ -85,6 +87,14 @@ export default class Yamaha01v96DeviceController implements DeviceController {
 
   renameScene(number: number, title: string): void {
     renameScene(number, title)
+  }
+
+  isSceneProtected(number: number): boolean {
+    return isSceneProtected(number)
+  }
+
+  setSceneProtected(number: number, protect: boolean): void {
+    setSceneProtected(number, protect)
   }
 
   onScenesUpdated(

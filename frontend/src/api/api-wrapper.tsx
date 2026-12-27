@@ -26,7 +26,8 @@ export function sendApiMessage(message: ApiInMessage) {
     message.type !== 'scene-request' &&
     message.type !== 'scene-recall' &&
     message.type !== 'scene-store' &&
-    message.type !== 'scene-rename'
+    message.type !== 'scene-rename' &&
+    message.type !== 'scene-protect'
   ) {
     handleApiMessage(message)
   }
