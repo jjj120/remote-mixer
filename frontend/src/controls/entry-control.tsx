@@ -15,7 +15,7 @@ import { Entry } from '../ui/containers/entry'
 import { Fader } from '../ui/controls/fader/fader'
 import { iconDetails } from '../ui/icons'
 import { Icon } from '../ui/icons/icon'
-import { baseline, textShade, warnShade } from '../ui/styles'
+import { baseline, warnShade } from '../ui/styles'
 
 import {
   value_to_db,
@@ -47,7 +47,10 @@ const mutedBadge = css`
   padding: ${baseline(0.5)} 0;
   box-sizing: border-box;
   background: ${warnShade(0)};
-  color: ${textShade(0)};
+  /* The amber badge is a bright warn accent on both themes, so it needs a
+     dark text to stay readable in dark mode (textShade(0) turns light-grey
+     there and would be washed out on amber). */
+  color: #000;
   font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.05em;
