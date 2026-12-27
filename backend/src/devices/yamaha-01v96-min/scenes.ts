@@ -28,10 +28,11 @@ const functionSceneStore = 0x20
 const functionSceneTitle = 0x40
 
 // Write-protection is reported via the "Function call: attribute" (dataType
-// 0x14, sub-function 0x0f). The attribute value is `protect: 0x0001`, normal
-// `0x0000` (see the 01V96i Reference Manual, "MIDI Data Format", 2.8.3.14).
+// 0x14, element 0x00 = SCENE LIB ATTRIBUTE). The attribute value is `protect:
+// 0x0001`, normal `0x0000` (see the 01V96 v2 Owner's Manual, "MIDI Data
+// Format", 2.8.3.14/15).
 const dataTypeAttribute = 0x14
-const functionAttribute = 0x0f
+const functionAttribute = 0x00 // SCENE LIB ATTRIBUTE
 const protectBit = 0x0001
 
 /** Scene number -> title (16 chars, trimmed) + write-protect flag. */

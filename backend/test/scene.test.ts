@@ -30,23 +30,23 @@ describe('scene management', () => {
     const req = message({
       isRequest: true, // 3n parameter request
       dataType: 0x14, // Function call: attribute
-      element: 0x0f, // attribute
+      element: 0x00, // SCENE LIB ATTRIBUTE
       parameter: 0, // scene 5 -> number high 0
       channel: 5, // scene 5 -> number low 5
     })
-    expect(hex(req)).toBe('f0 43 30 3e 7f 14 0f 00 05 f7')
+    expect(hex(req)).toBe('f0 43 30 3e 7f 14 00 00 05 f7')
   })
 
   it('detects a write-protected scene from the attribute response (protect 0x0001)', () => {
     const resp = message({
       isRequest: false, // 1n parameter change
       dataType: 0x14,
-      element: 0x0f,
+      element: 0x00,
       parameter: 0,
       channel: 5,
       data: [0x00, 0x01],
     })
-    expect(hex(resp)).toBe('f0 43 10 3e 7f 14 0f 00 05 00 01 f7')
+    expect(hex(resp)).toBe('f0 43 10 3e 7f 14 00 00 05 00 01 f7')
     expect(handleIncomingSceneMessage(resp)).toBe(true)
     expect(isSceneProtected(5)).toBe(true)
   })
@@ -55,7 +55,7 @@ describe('scene management', () => {
     const resp = message({
       isRequest: false,
       dataType: 0x14,
-      element: 0x0f,
+      element: 0x00,
       parameter: 0,
       channel: 6,
       data: [0x00, 0x00],
@@ -68,7 +68,7 @@ describe('scene management', () => {
     const attribute = message({
       isRequest: false,
       dataType: 0x14,
-      element: 0x0f,
+      element: 0x00,
       parameter: 0,
       channel: 7,
       data: [0x00, 0x01],
