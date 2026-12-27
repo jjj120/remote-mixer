@@ -71,6 +71,10 @@ export function handleApiMessage(message: ApiInMessage, source: ws): void {
       return
     case 'scene-recall':
       deviceController.recallScene?.(message.number)
+      // A recall changes the physical mix (faders, on/off …). Re-read it so the
+      // UI reflects the recalled scene instead of stale pre-recall values, just
+      // like the manual sync button.
+      deviceController.sync?.()
       return
     case 'scene-store': {
       // Server-side PIN gate. The pin is never forwarded to the device/console:
