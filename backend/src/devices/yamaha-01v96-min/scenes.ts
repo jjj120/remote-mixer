@@ -15,7 +15,7 @@ import { delay } from '../../util/time'
  *
  * - function 0x00 = SCENE RECALL  (number = scene, source = 256 edit buffer)
  * - function 0x20 = SCENE STORE   (number = scene, source = 256 edit buffer)
- * - function 0x4F = SCENE LIB TITLE (number = scene, data = 16 title bytes)
+ * - function 0x40 = SCENE LIB TITLE (number = scene, data = 16 title bytes)
  */
 
 const maxSceneNumber = 99
@@ -25,7 +25,7 @@ const sourceEditBuffer = 256
 
 const functionSceneRecall = 0x00
 const functionSceneStore = 0x20
-const functionSceneTitle = 0x4f
+const functionSceneTitle = 0x40
 
 /** Scene number -> title (16 chars, trimmed). Only populated scenes are stored. */
 let scenes = new Map<number, string>()
@@ -114,8 +114,13 @@ export function handleIncomingSceneMessage(raw: number[]): boolean {
     return true
   }
 
-  // Function-call title response (universal model): F0 43 1n 3E 7F 10 4F [hi] [lo] t1..t16 F7
-  if (raw[4] === 0x7f && raw[5] === 0x10 && raw[6] === functionSceneTitle) {
+  // Function-call title response (universal model): F0 43 1n 3E 7F 10 40 [hi] [lo] t1..t16 F7
+  if (
+    (raw[2] & 0xf0) === 0x10 && // parameter change, not the request echo
+    raw[4] === 0x7f &&
+    raw[5] === 0x10 &&
+    raw[6] === functionSceneTitle
+  ) {
     const number = (raw[7] << 7) | raw[8]
     if (number >= 0 && number <= maxSceneNumber) {
       scenes.set(number, decodeTitle(raw.slice(9, -1)))
