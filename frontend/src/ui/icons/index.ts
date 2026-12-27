@@ -20,7 +20,6 @@ import {
   mdiPencil,
   mdiPlay,
   mdiPlusCircle,
-  mdiPencil,
   mdiPower,
   mdiSync,
   mdiTune,
