@@ -12,14 +12,14 @@ const container = css`
   max-width: 480px;
 `
 
-const title = css`
+const heading = css`
   font-size: 1.2em;
   font-weight: bold;
   margin-bottom: ${baseline(3)};
   color: ${textShade(0)};
 `
 
-const subtitle = css`
+const description = css`
   font-size: 0.9em;
   margin-bottom: ${baseline(4)};
   color: ${textShade(1)};
@@ -38,21 +38,33 @@ const continueRow = css`
   margin-top: ${baseline(4)};
 `
 
+const defaultTitle = "What's your name?"
+const defaultSubtitle =
+  'This name is shown to other connected operators so you can tell who is ' +
+  'controlling the console.'
+
 interface OperatorNameContentProps {
+  initialName?: string
+  title: string
+  subtitle: string
+  confirmLabel: string
   onConfirm: (name: string) => void
 }
 
-function OperatorNameContent({ onConfirm }: OperatorNameContentProps) {
-  const [name, setName] = useState('')
+function OperatorNameContent({
+  initialName,
+  title,
+  subtitle,
+  confirmLabel,
+  onConfirm,
+}: OperatorNameContentProps) {
+  const [name, setName] = useState(initialName ?? '')
   const trimmed = name.trim()
 
   return (
     <div className={container}>
-      <div className={title}>What's your name?</div>
-      <div className={subtitle}>
-        This name is shown to other connected operators so you can tell who is
-        controlling the console.
-      </div>
+      <div className={heading}>{title}</div>
+      <div className={description}>{subtitle}</div>
       <Input
         className={input}
         value={name}
@@ -64,17 +76,50 @@ function OperatorNameContent({ onConfirm }: OperatorNameContentProps) {
       />
       <div className={continueRow}>
         <Button disabled={!trimmed} onDown={() => onConfirm(trimmed)}>
-          Continue
+          {confirmLabel}
         </Button>
       </div>
     </div>
   )
 }
 
-export async function showOperatorNameDialog(): Promise<string | null> {
+export interface OperatorNameDialogOptions {
+  /** Pre-fill the input with this name, e.g. when editing an existing name. */
+  initialName?: string
+  /** Heading shown above the input. Defaults to the welcome prompt. */
+  title?: string
+  /** Helper text shown under the heading. */
+  subtitle?: string
+  /** Label for the confirm button. Defaults to 'Continue'. */
+  confirmLabel?: string
+  /** Title of the modal. Defaults to 'Welcome'. */
+  dialogTitle?: string
+  /** Whether the modal shows a close (X) button. Defaults to false. */
+  showCloseButton?: boolean
+  /** Whether clicking the backdrop dismisses the modal. Defaults to false. */
+  closeOnBackDrop?: boolean
+}
+
+export async function showOperatorNameDialog(
+  options: OperatorNameDialogOptions = {}
+): Promise<string | null> {
+  const {
+    initialName,
+    title = defaultTitle,
+    subtitle = defaultSubtitle,
+    confirmLabel = 'Continue',
+    dialogTitle = 'Welcome',
+    showCloseButton = false,
+    closeOnBackDrop = false,
+  } = options
+
   const result = await showDialogWithReturnValue<string>(
     (onChange, close) => (
       <OperatorNameContent
+        initialName={initialName}
+        title={title}
+        subtitle={subtitle}
+        confirmLabel={confirmLabel}
         onConfirm={name => {
           onChange(name)
           close(true)
@@ -83,9 +128,9 @@ export async function showOperatorNameDialog(): Promise<string | null> {
     ),
     [],
     {
-      showCloseButton: false,
-      closeOnBackDrop: false,
-      title: 'Welcome',
+      showCloseButton,
+      closeOnBackDrop,
+      title: dialogTitle,
     }
   )
   return result ?? null

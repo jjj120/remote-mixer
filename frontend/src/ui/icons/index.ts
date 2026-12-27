@@ -15,6 +15,7 @@ import {
   mdiLoading,
   mdiPalette,
   mdiPlusCircle,
+  mdiPencil,
   mdiPower,
   mdiSync,
   mdiTune,
@@ -36,6 +37,7 @@ export const iconDetails = mdiGauge
 export const iconSync = mdiSync
 export const iconColor = mdiPalette
 export const iconAccount = mdiAccount
+export const iconPencil = mdiPencil
 
 export const iconLight = mdiLightbulbOnOutline
 export const iconTune = mdiTune
