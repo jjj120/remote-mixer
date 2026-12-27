@@ -31,6 +31,8 @@ export interface ApiSyncMessage {
   scenes?: SceneInfo[]
   /** The currently-recalled scene number, or null if unknown. */
   currentScene?: number | null
+  /** Whether the server currently has contact with the physical console. */
+  deviceOnline: boolean
 }
 
 export interface ApiPresenceMessage {
@@ -100,6 +102,12 @@ export interface ApiScenesMessage {
   currentScene: number | null
 }
 
+export interface ApiDeviceStatusMessage {
+  type: 'device-status'
+  /** Whether the server currently has contact with the physical console. */
+  online: boolean
+}
+
 export type ApiInMessage =
   | ApiChangeMessage
   | ApiSyncDeviceMessage
@@ -117,3 +125,4 @@ export type ApiOutMessage =
   | ApiPresenceMessage
   | ApiScenesMessage
   | ApiSceneStoreResultMessage
+  | ApiDeviceStatusMessage

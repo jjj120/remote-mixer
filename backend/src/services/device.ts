@@ -5,6 +5,7 @@ import {
 import type { DeviceController } from '@remote-mixer/types'
 
 import { device } from './config'
+import { noteDeviceMessage } from './device-status'
 import { broadcastToSockets } from './http/websocket'
 import { applyStateFromMessage } from './state'
 
@@ -16,6 +17,7 @@ const DeviceController: DeviceControllerConstructor = require(
 
 export const deviceController: DeviceController = new DeviceController(
   deviceMessage => {
+    noteDeviceMessage()
     if (applyStateFromMessage(deviceMessage)) {
       broadcastToSockets(deviceMessage)
     }

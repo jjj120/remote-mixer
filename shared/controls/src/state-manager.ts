@@ -68,6 +68,7 @@ export class StateManager {
       case 'scene-rename':
       case 'scene-protect':
       case 'scene-store-result':
+      case 'device-status':
         // do nothing
         break
 

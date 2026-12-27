@@ -13,7 +13,16 @@ import {
 // only the socket bookkeeping is under test, not the device or state layers
 vi.mock('../src/services/api', () => ({
   getApiHeartBeatMessage: () => ({ type: 'heartbeat' }),
-  getSyncMessage: () => ({ type: 'sync', state: {}, mode: 'full' }),
+  getDeviceStatusMessage: (online: boolean) => ({
+    type: 'device-status',
+    online,
+  }),
+  getSyncMessage: () => ({
+    type: 'sync',
+    state: {},
+    mode: 'full',
+    deviceOnline: true,
+  }),
   handleApiMessage: vi.fn(),
   isApiInMessage: () => true,
 }))
