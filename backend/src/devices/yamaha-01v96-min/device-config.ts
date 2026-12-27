@@ -14,6 +14,7 @@ export const deviceConfig: DeviceConfiguration = {
       //   //...arrayRange(1, 8, it => ({ key: 'aux' + it, label: 'AUX' + it })),
       // ],
       additionalProperties: ['on'],
+      mutedBadge: true,
     },
     // {
     //   key: 'aux',

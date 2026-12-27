@@ -10,6 +10,7 @@ export const deviceConfig: DeviceConfiguration = {
       meters: true,
       namePrefix: 'CH',
       additionalProperties: ['on'],
+      mutedBadge: true,
       faderProperties: [
         { key: 'value', label: 'CH' },
         ...arrayRange(1, 16, it => ({ key: 'mix' + it, label: 'MIX' + it })),
@@ -23,6 +24,7 @@ export const deviceConfig: DeviceConfiguration = {
       meters: true,
       namePrefix: 'A',
       additionalProperties: ['on'],
+      mutedBadge: true,
       faderProperties: [
         { key: 'value', label: 'AUX' },
         ...arrayRange(1, 16, it => ({ key: 'mix' + it, label: 'MIX' + it })),

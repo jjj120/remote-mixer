@@ -15,6 +15,7 @@ export const deviceConfig: DeviceConfiguration = {
       ],
       additionalProperties: ['on', 'paired'],
       modes: ['full', 'iem'],
+      mutedBadge: true,
     },
     {
       key: 'aux',
