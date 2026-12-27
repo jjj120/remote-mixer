@@ -61,6 +61,12 @@ export class StateManager {
       case 'heartbeat':
       case 'set-name':
       case 'presence':
+      case 'scenes':
+      case 'scene-request':
+      case 'scene-recall':
+      case 'scene-store':
+      case 'scene-rename':
+      case 'scene-store-result':
         // do nothing
         break
 
