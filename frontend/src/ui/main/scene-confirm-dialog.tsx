@@ -69,18 +69,23 @@ export async function confirmRecallScene(number: number): Promise<boolean> {
 }
 
 /**
- * Neutral confirmation before unlocking a write-protected scene. Locking is
- * not destructive, but the user should still confirm before changing the
- * console's scene protection.
+ * Confirmation before toggling a scene's write-protection. Locking (protect)
+ * prevents storing to the scene until it's unlocked again; unlocking removes
+ * the protection. Both are reversible, but should be confirmed first.
  */
-export async function confirmUnprotectScene(number: number): Promise<boolean> {
+export async function confirmSetSceneProtection(
+  number: number,
+  protect: boolean
+): Promise<boolean> {
   const sceneLabel = `Scene ${String(number).padStart(2, '0')}`
   const result = await showDialog<boolean | null>(
     confirmContent(
-      `Unlock ${sceneLabel}? This removes the write-protection so you can store to it.`
+      protect
+        ? `Lock ${sceneLabel}? This write-protects it, so it can't be stored to until you unlock it again.`
+        : `Unlock ${sceneLabel}? This removes the write-protection so you can store to it.`
     ),
     [buttonCancel, buttonOk],
-    { title: 'Unlock scene' }
+    { title: protect ? 'Lock scene' : 'Unlock scene' }
   )
   return result === true
 }

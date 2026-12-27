@@ -19,12 +19,12 @@ import { Button } from '../buttons/button'
 
 import {
   confirmRecallScene,
+  confirmSetSceneProtection,
   confirmStoreScene,
-  confirmUnprotectScene,
 } from './scene-confirm-dialog'
 
 const dialogBody = css`
-  min-width: ${baseline(96)};
+  min-width: ${baseline(136)};
   max-width: 90vw;
 `
 
@@ -118,14 +118,14 @@ function SceneRow({
   onRecall,
   onStore,
   onRename,
-  onUnprotect,
+  onToggleProtect,
 }: {
   scene: SceneInfo
   current: boolean
   onRecall: () => void
   onStore: () => void
   onRename: (title: string) => void
-  onUnprotect: () => void
+  onToggleProtect: (protect: boolean) => void
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(scene.title)
@@ -192,14 +192,16 @@ function SceneRow({
               onDown={onStore}
             />
           )}
-          {scene.protect && (
-            <Button
-              transparent
-              icon={iconUnlock}
-              title="Unlock (remove write-protection)"
-              onDown={onUnprotect}
-            />
-          )}
+          <Button
+            transparent
+            icon={scene.protect ? iconUnlock : iconLock}
+            title={
+              scene.protect
+                ? 'Unlock (remove write-protection)'
+                : 'Lock (write-protect)'
+            }
+            onDown={() => onToggleProtect(!scene.protect)}
+          />
           <Button
             transparent
             icon={iconRename}
@@ -245,10 +247,10 @@ function SceneDialogContent() {
     sendApiMessage({ type: 'scene-rename', number, title })
   }
 
-  const unprotect = (number: number) => {
+  const setProtection = (number: number, protect: boolean) => {
     void (async () => {
-      if (await confirmUnprotectScene(number)) {
-        sendApiMessage({ type: 'scene-protect', number, protect: false })
+      if (await confirmSetSceneProtection(number, protect)) {
+        sendApiMessage({ type: 'scene-protect', number, protect })
       }
     })()
   }
@@ -292,7 +294,7 @@ function SceneDialogContent() {
               onRecall={() => void recall(scene.number)}
               onStore={() => store(scene.number)}
               onRename={title => rename(scene.number, title)}
-              onUnprotect={() => unprotect(scene.number)}
+              onToggleProtect={next => setProtection(scene.number, next)}
             />
           ))
         )}
