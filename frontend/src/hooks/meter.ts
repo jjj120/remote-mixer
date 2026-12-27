@@ -1,13 +1,22 @@
 import { DeviceConfigurationCategory } from '@remote-mixer/types'
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 import { getState, metersEvent, stateEvents } from '../api/state'
+
+/** Normalized meter level at/above which a channel is considered clipping. */
+export const meterClipThreshold = 0.98
+
+export interface MeterState {
+  meterRef: React.RefObject<HTMLDivElement | null>
+  isClipping: boolean
+}
 
 export function useMeter(
   category: DeviceConfigurationCategory,
   id: string
-): React.RefObject<HTMLDivElement | null> | undefined {
+): MeterState | undefined {
   const meterRef = useRef<HTMLDivElement>(null)
+  const [isClipping, setIsClipping] = useState(false)
 
   useEffect(() => {
     if (!category.meters) return () => {}
@@ -21,6 +30,7 @@ export function useMeter(
         oldValue = value
         const sanitizedValue = Math.max(Math.min(value / 255, 1), 0)
         meterRef.current.style.transform = `scaleY(${sanitizedValue})`
+        setIsClipping(sanitizedValue >= meterClipThreshold)
       }
     }
 
@@ -33,5 +43,5 @@ export function useMeter(
     }
   }, [category, id])
 
-  return category.meters ? meterRef : undefined
+  return category.meters ? { meterRef, isClipping } : undefined
 }
