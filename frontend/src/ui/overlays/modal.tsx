@@ -186,7 +186,28 @@ export function showModal<T>(
         }}
       />
     )
-    addOverlay(Overlay)
+
+    // Escape is only allowed to close modals that are dismissible some other
+    // way: via the close (X) button, the backdrop, or a cancel-style button.
+    // Forced-choice modals (e.g. the name prompt, the first IEM selection)
+    // register no dismiss handler and are left open.
+    const cancelButton = (props.buttons ?? []).find(
+      button => button.value === null || button.value === false
+    )
+    const escapeDismissible =
+      props.closeOnBackDrop ||
+      props.showCloseButton ||
+      cancelButton !== undefined
+
+    addOverlay(
+      Overlay,
+      escapeDismissible
+        ? () => {
+            removeOverlay(Overlay)
+            resolve(cancelButton ? cancelButton.value : null)
+          }
+        : undefined
+    )
 
     registerCloseHandler?.(value => {
       removeOverlay(Overlay)
